@@ -1,0 +1,2037 @@
+% !TeX program = LuaLaTeX
+% Single-source AMS preprint. Run LuaLaTeX twice or latexmk -pdf preprint.tex.
+% Figures and references are inline. No local class, style or bibliography files.
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage{amssymb,mathtools}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{graphicx,booktabs,tabularx,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{pine}{HTML}{00655D}
+\definecolor{rust}{HTML}{A23B14}
+\definecolor{navy}{HTML}{1D3654}
+\usepackage[colorlinks,linkcolor=navy,citecolor=pine,urlcolor=navy]{hyperref}
+\hypersetup{pdftitle={What can moments tell us about Fisher information?},
+ pdfsubject={Score projection, optimal moment estimation and identification}}
+\numberwithin{equation}{section}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\N}{\mathcal N}
+\newcommand{\V}{\mathcal V}
+\newcommand{\G}{\mathcal G}
+\newcommand{\KL}[2]{D_{\rm KL}(#1\,\Vert\,#2)}
+\newcommand{\T}{^{\mathsf T}}
+\newcommand{\pinv}{^{\dagger}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\aff}{aff}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\vol}{Vol}
+\DeclareMathOperator{\relint}{relint}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\Spec}{Spec}
+\newcommand{\arxlink}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\doilink}[2]{\href{https://doi.org/#1}{#2}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\setlength{\emergencystretch}{1.3em}
+\raggedbottom
+
+\begin{document}
+\title[Moments and Fisher information]{What can moments tell us\\about Fisher information?}
+\author{Jhune Yim}
+\email{jhune\_yim@protonmail.com}
+\date{30 December 2026}
+\subjclass[2020]{Primary 62B10, 62B11. Secondary 62R01, 68T07}
+\keywords{Fisher information, generalized method of moments, moment matrices,
+score projection, algebraic statistics, exponential families, attention}
+\begin{abstract}
+Suppose the mean of a measurement is constant across a statistical model.
+Should we transform the readings or replace the instrument?
+We survey the answers supplied by likelihood theory, moment bounds
+and optimal estimating equations. Two projections separate the
+information lost in recording a statistic from the information its
+linear combinations miss. Within one experiment, measurements with the
+same moments through any prescribed finite order can retain any
+fraction of the full Fisher information at a given parameter.
+A parity indicator recovers exactly the part still present.
+With a nuisance parameter, the comparison requires a further
+projection. We show how an independent calibration reading changes
+the answer. Gaussian mixtures illustrate the distinction between
+identification by population moments and efficiency of moment
+estimators. In finite exponential families we relate a stationary
+mean to cancellation among signed determinants and apply the
+calculation to a fixed attention head.
+\end{abstract}
+\maketitle
+
+\section{A change that a mean misses}\label{intro}
+
+Suppose a dial with setting $\theta$ changes the chances of drawing
+$0,1,2$. The three probabilities are proportional to $1,e^\theta,e^{2\theta}$.
+Would you notice a small turn of the dial if you were told only how
+often the middle number appeared?
+
+Write $X(j)=j$ and $V(j)=\one_{\{j=1\}}$. At $\theta=0$ the three numbers
+are equally likely. Differentiating their probabilities gives
+\begin{equation}\label{dial}
+ p_\theta(j)=\frac{e^{j\theta}}{1+e^\theta+e^{2\theta}},\qquad
+ \left.\frac{d p_\theta}{d\theta}\right|_0
+       =\tfrac13(-1,0,1)\T .
+\end{equation}
+Probability moves between the two endpoints. The mean of $X$ has
+derivative $2/3$, yet the success probability of $V$ is stationary.
+Indeed, $\E_\theta V=1/(1+2\cosh\theta)$ cannot distinguish the two signs
+of $\theta$ even with infinitely many observations. At $\theta=\log 2$
+the probabilities are $(1,2,4)/7$ and the two derivatives are
+\[
+ \frac{d}{d\theta}\E_\theta X=\frac{26}{49},\qquad
+ \frac{d}{d\theta}\E_\theta V=-\frac6{49}.
+\]
+How much of the change does $V$ capture? A ratio of derivatives
+depends on the units of $V$. Projection gives a unit-free answer of
+$9/65$ (Section~\ref{score}).
+
+There are two ways to lose a change like this one. A recording rule
+can pool outcomes that carry different information. Alternatively,
+the recorded values can carry a signal that their mean misses.
+The remedies differ. In the first case one may need a different
+instrument. In the second it may suffice to compute another function
+of the data already on hand.
+
+\subsection{What each comparison holds fixed}
+
+Suppose the investigator knows the mean and covariance of a
+measurement at every parameter value, as well as the Fisher information
+in the original experiment. Is this enough to decide between the two
+remedies? Example~\ref{twolaws} gives a negative answer. The same
+curves can arise whether the loss is entirely reversible or entirely
+irreversible.
+
+The answer depends on which features of the experiment we can change. The surveys of Ly et al.\ \cite{Ly} and Nielsen \cite{Nielsen}
+start with the likelihood and its local geometry. For a statistic
+already recorded, Pollard \cite{Pollard} gives an equality test for
+preservation of Fisher information. For quantized data, Barnes, Han
+and \"Ozg\"ur \cite{BHO} express the answer in terms of the average
+scores within the bins. Both calculations use the entire distribution
+of the recorded values.
+
+Now suppose the analyst has chosen a list of features and fits only
+their means. Jarrett \cite{Jarrett} studies bounds and expansions
+from moments. Stein, Mezghani and Nossek \cite{Stein} and Zachariah
+and Stoica \cite{ZS} give matrix bounds. The last paper also connects
+the bound to the optimal weighting result of Hansen \cite{Hansen}.
+Breusch et al.\ \cite{BQSW} ask whether another moment condition
+improves precision for all or just some parameters. Carrasco and
+Florens \cite{CF} compare the resulting efficiency with that of
+likelihood estimation. These comparisons impose a restriction on how
+the data will be used.
+
+An analyst who can design a statistic from a likelihood
+can choose the score at a reference value \cite{Alsing}. With an
+unknown offset the design might use an adjusted score \cite{AW}.
+If the instrument is already in place, information about the target
+can only decrease under a further reduction \cite{KR,FJ}. How much of that
+decrease could a new summary undo?
+
+We make these comparisons within the same experiments. In
+Example~\ref{twolaws} we hold fixed even the distribution of the
+reading at the reference point, vary the recording rule and compute
+the full range of information left to recover. In
+Proposition~\ref{nuisprop} we compare the available spaces of
+nuisance-orthogonal functions. Applying that comparison to the
+same example tells us exactly what a calibration measurement buys.
+Both calculations use established projection and moment-matching
+arguments. The survey concentrates on fixed features, independent
+replication and local information. It leaves open the choice of a
+model when the derivatives of its moments are unknown.
+
+The intended reader knows linear algebra, conditional expectation
+and elementary likelihood theory. Section~\ref{score} compares
+the statistical experiments and treats unknown nuisance parameters.
+Sections~\ref{matrices} and \ref{mixtures} ask when moments exist,
+determine a parameter and support efficient estimation. Sections~\ref{exponential}--\ref{attn} explain how these questions arise in exponential
+families and weighted averages. The main text requires no algebraic geometry.
+Appendices~\ref{algapp} and \ref{torapp} give the projective and
+complex interpretations. Appendix~\ref{practice} works through a
+numerical example. Numbered references to results in papers with
+linked preprints use the linked versions.
+
+\section{Two projections of a score}\label{score}
+\subsection{Three statistical objects}
+
+On a standard Borel sample space let $P_\theta$ have densities $p_\theta$ with respect to a common measure
+on a fixed support, for $\theta$ in an open subset of $\R^d$.
+Throughout this section work at an interior parameter. Assume positive densities on that support,
+continuous differentiability in the parameter and a local integrable envelope for each
+density derivative, also after multiplication by each feature under
+discussion. Assume the score $S=\nabla_\theta\log p_\theta(X)$ and the
+fixed vector of features $U=U(X)\in\R^m$ are square integrable. For the
+statistic $U$ assume the induced model has a differentiable density with
+square-integrable score and differentiation under the integral for
+bounded test functions. All these conditions hold in our positive
+finite examples. A formulation under differentiability in quadratic
+mean appears in \cite[Theorem 7]{Pollard}.
+
+The first object is the information in one observation of $X$.
+Differentiating the integral of the density gives $\E S=0$, so this
+information is $F=\E[SS\T]$. The second is the information $F_U$ in
+one observation of $U$. For the third, suppose we follow only the
+expectations of the chosen coordinates. Set
+\begin{equation}\label{defM}
+ B=U-\E U,\quad C=\E[BB\T],\quad
+ J=D_\theta\E U=\E[BS\T],\quad M=J\T C\pinv J .
+\end{equation}
+Here $C\pinv$ denotes the Moore--Penrose inverse. The matrix $M$ refers to the
+linear span of the centered features. The derivative
+identity follows by integrating $U\,\partial_i p_\theta$. It need not
+hold for a parameter-dependent feature without an extra term.
+For nonsingular $C$ this is the Pearson information matrix of
+\cite{ZS}. We call $M$ the \emph{linear information} of the chosen features
+and use the same definition when $C$ is singular. Write $L^2_0$
+for the space of centered square-integrable random variables.
+
+
+\begin{theorem}[Two projections]\label{projection}
+Put $S_U=\E[S\mid U]$ and $L=J\T C\pinv B$. The induced score is $S_U$,
+and $L$ is the componentwise orthogonal projection of $S$ onto the
+linear span of the entries of $B$ in $L^2(P_\theta)$. In the order on
+symmetric matrices defined by positive semidefiniteness,
+\begin{align}
+ 0\preceq M&\preceq F_U\preceq F,\label{chain}\\
+ F&=M+\Cov(S_U-L)+\E[\Cov(S\mid U)].\label{split}
+\end{align}
+For each direction $u$, the two equality tests are
+\begin{align*}
+ u\T(F_U-M)u=0 &\iff u\T S_U=u\T L\quad\text{almost surely},\\
+ u\T(F-F_U)u=0 &\iff u\T S\text{ is a function of }U\quad\text{almost surely}.
+\end{align*}
+Thus $u\T M u=u\T F u$ precisely when $u\T S$ is a linear
+combination of the centered features almost surely.
+\end{theorem}
+
+\begin{proof}
+For bounded measurable $h$, differentiating $\E h(U)$ in the two models gives the
+same vector. Thus the induced score has the same inner products against
+every $h(U)$ as $S$, which characterizes conditional expectation.
+If $a\in\ker C$, then $a\T B=0$ almost surely, hence $a\T J=0$.
+Consequently $CC\pinv J=J$. This proves
+$\E[B(S-L)\T]=0$ and $\Cov(L)=M$. The three summands of
+\[
+                    S=L+(S_U-L)+(S-S_U)
+\]
+are pairwise orthogonal even across coordinates, by nesting the linear
+span in the space of centered functions of $U$. Taking outer products
+and expectations proves the assertions.
+\end{proof}
+
+The conditional-score argument is the dominated version of
+\cite[Theorem 7]{Pollard}. For finite output bins of masses $p_i$,
+write $s_i=\E[S\mid U=u_i]$. Then $F_U=\sum_i p_i s_i s_i\T$,
+whose trace is the centroid formula of \cite[Lemmas 1--2]{BHO}.
+Fitting a linear function of $u_i$ to $s_i$ by weighted least squares
+leaves precisely $F_U-M$ as its residual covariance. Relabeling
+distinct bins can change this fit while preserving every centroid.
+
+The second term of \eqref{split} measures linear approximation error. The third measures information lost on the fibers of $U$. A fiber is a set of inputs with the same
+observed value. For a binary statistic every centered function is linear
+in its centered value, so $M=F_U$. An injective statistic with measurable inverse has $F_U=F$.
+It can still have $M=0$.
+
+\begin{example}[A fold and an invertible recoding]\label{fold}
+For \eqref{dial}, $S=X-\E X$. At $\theta=\log 2$, $V$ is Bernoulli with
+variance $10/49$, and $J=\Cov(V,X)=-6/49$. Hence
+\begin{equation}\label{fraction}
+ \frac{M}{F}=\frac{\Cov(V,X)^2}{\Var(V)\Var(X)}
+       =\frac{36}{10\cdot26}=\frac9{65}.
+\end{equation}
+At $\theta=0$, $F=2/3$ and $F_V=M=0$.
+A zero derivative allows second-order change. In fact
+$\E_\theta V=1/3-\theta^2/9+O(\theta^4)$.
+Writing $Q_\theta$ for the law of $V$, a Bernoulli Taylor expansion
+gives $\KL{Q_0}{Q_\theta}=\theta^4/36+O(\theta^6)$.
+For $N$ independent draws this divergence stays of constant order
+at $|\theta|=cN^{-1/4}$ for fixed $c>0$. The sign remains lost.
+
+For an injective recoding take four equally likely points, tilt their
+probabilities by $\exp(\theta T)$, and assign the values
+\[
+            T=(-3,-1,1,3),\qquad U=(1,-3,3,-1).
+\]
+At zero the centered score is $T$ and $\E[UT]=0$. Thus $M=0$ while
+$F_U=F=5$. A nonlinear function of $U$ recovers $T$ exactly.
+
+Both information losses can occur at once. Keep the same tilt and
+replace the values by $U=(0,0,1,2)$. At zero the conditional scores
+on the four points are $(-2,-2,1,3)$. Since $\Var(U)=11/16$ and
+$\Cov(U,T)=7/4$, we obtain
+\[
+              M=49/11 < F_U=9/2 < F=5 .
+\]
+The linear approximation costs $1/22$ unit of information and pooling
+the first two outcomes costs another $1/2$.
+\end{example}
+
+\subsection{Which feature should we add?}\label{augment}
+
+Let $W$ be a second vector of fixed, square-integrable features under
+the same regularity conditions. Regress its centered coordinates on $B$
+and keep the residuals
+\[
+ R=W-\E W-\Cov(W,U)C\pinv B,\qquad
+ H_R=\E[RR\T],\qquad D=\E[RS\T].
+\]
+Here the regression coefficients and centering constants are evaluated
+at the parameter of interest and held fixed.
+
+\begin{corollary}[Gain from an additional measurement]\label{gain}
+Writing $M(U)$ for \eqref{defM}, we have
+\begin{equation}\label{increment}
+ M(U,W)-M(U)=D\T H_R\pinv D .
+\end{equation}
+The gain is zero exactly when $D=0$. If $W$ is a function of $U$,
+the gain cannot exceed $F_U-M(U)$ in the positive semidefinite order.
+\end{corollary}
+\begin{proof}
+If $b\in\ker C$, then $b\T B=0$ almost surely and
+$\Cov(W,U)b=0$. Thus $\E[RB\T]=0$. The enlarged span is
+the orthogonal sum of the spans of $B$ and $R$. Projecting onto the
+second span gives the right side of \eqref{increment}. The columns of
+$D$ lie in the range of $H_R$, on which $H_R\pinv$ is positive
+definite. Finally, adjoining a function of $U$ leaves the conditional
+expectation given $U$ unchanged.
+\end{proof}
+
+For Breusch et al.\ \cite{BQSW}, redundancy
+concerns the limiting variance of an estimator. In the regular
+full-rank setting of Section~\ref{gmm}, the old and new optimal
+covariances are $M(U)^{-1}$ and $M(U,W)^{-1}$. Thus their equality
+for the whole parameter is equivalent to $D=0$. The projection
+calculation still makes sense for singular feature covariances and singular information matrices. For a single component the test changes
+(Section~\ref{nuisance}).
+
+For the pooled statistic in Example~\ref{fold}, $S_U=-2+7U/2-U^2/2$. Adding $U^2$
+recovers precisely $1/22$. No function of $U$ can recover the remaining
+$1/2$. Recording which of the first two points occurred would do so.
+For a scalar candidate $W$ with positive residual variance, the gain
+in direction $u$ is simply $\Cov(R,u\T S)^2/\Var(R)$. When the score
+is unavailable one can compute $D$ from the two mean derivatives by
+subtracting $\Cov(W,U)C\pinv J$ from $D_\theta\E W$.
+
+\subsection{Interpretation and limits of the bound}
+
+For any direction $u$,
+\begin{equation}\label{maximum}
+ u\T M u=\sup_{a:\,a\T Ca>0}
+       \frac{(a\T Ju)^2}{a\T Ca},
+\end{equation}
+with value zero when $C=0$. Projecting $u\T S$ and applying
+Cauchy--Schwarz proves the formula, with $a=C\pinv Ju$ when the
+numerator can be nonzero. In particular, $M$ is unchanged by an
+invertible affine change of features. Adding redundant coordinates
+does no harm. Rescaling a coordinate may, however, change the
+numerical accuracy of a covariance inversion.
+
+For an unbiased estimator $U$ of a scalar $\theta$, $J=1$ gives the
+Cram\'er--Rao bound $\Var(U)\ge 1/F$. For independent
+$\N(\mu,\sigma^2)$ observations with known scale the score for $\mu$
+is $N(\bar X-\mu)/\sigma^2$ and the sample mean attains the bound.
+Equality is a statement about the score at the parameter in question.
+Global sufficiency requires a separate argument \cite{Pollard}.
+
+\begin{example}[The exact sample mean can record all counts]\label{counts}
+For $N$ independent observations, the mean $\bar U$ has covariance
+$C/N$ and derivative $J$. Its linear information is $NM$. The Fisher
+information in its distribution can be as large as $NF$ even when
+$M=0$. Use three outcomes with probabilities proportional to
+$\exp(\theta T_i)$, where
+\[
+ T=(\sqrt{2}-1,-\sqrt{2},1),\qquad U=(0,1,\sqrt{2}).
+\]
+At zero the score is $T$ and $\E[UT]=0$. Yet $N\bar U=n_2+\sqrt{2}n_3$
+determines the integer counts $n_2,n_3$ uniquely by irrationality,
+and $n_1=N-n_2-n_3$. The multinomial likelihood therefore factors
+through $\bar U$ for every $N$. This argument uses exact arithmetic.
+Rounding can merge distinct count vectors. Weak convergence in a central limit theorem for
+$\bar U$ alone cannot justify identifying its Fisher information with
+$NM$.
+\end{example}
+
+\subsection{What optimal moment estimation achieves}\label{gmm}
+
+The geometric approach to estimating functions \cite{SM} starts
+with familiar least squares. For
+$Y\in L^2$ and any constant $c$,
+\begin{equation}\label{const}
+     \E[(Y-c)^2]=\Var(Y)+(\E Y-c)^2.
+\end{equation}
+Projecting onto constants first and then onto the centered coordinates
+of $U$ is equivalent to fitting an affine function of $U$.
+We now use the same orthogonality to compare estimators.
+
+With i.i.d.\ data at an interior point $\theta_0$, write
+$g(\theta)=\E_\theta U$ and evaluate $J$ and $C$ at $\theta_0$.
+One may first drop redundant coordinates by choosing a basis of the
+centered span. Affine relations at $\theta_0$ persist throughout a
+common positive support. Assume henceforth that $C$ is positive
+definite, $J$ has full column rank, and $g$ is continuously
+differentiable near $\theta_0$. Let $W_N$ be symmetric positive
+definite, held fixed during minimization, with $W_N\to W$ in
+probability for a positive definite constant $W$.
+
+Suppose $\hat\theta$ is a consistent interior local minimizer of
+$(\bar U-g(\theta))\T W_N(\bar U-g(\theta))$. Then
+\begin{equation}\label{influence}
+ \sqrt N(\hat\theta-\theta_0)
+ =A_W\sqrt N(\bar U-g(\theta_0))+o_P(1),\qquad
+ A_W=(J\T WJ)^{-1}J\T W .
+\end{equation}
+Indeed, the first-order equation multiplies the residual by
+$Dg(\hat\theta)\T W_N$. Expand $g$ by integrating its derivative on
+the segment from $\theta_0$ to $\hat\theta$. The coefficient of the
+parameter displacement converges in probability to $J\T WJ$.
+Inverting and using the central limit theorem proves \eqref{influence}.
+
+The limiting covariance is $A_WCA_W\T$. Put $A_*=M^{-1}J\T C^{-1}$.
+Since $(A_W-A_*)J=0$, the cross terms vanish in
+\[
+ A_WCA_W\T-M^{-1}=(A_W-A_*)C(A_W-A_*)\T\succeq0.
+\]
+Thus the choice $W=C^{-1}$ attains $M^{-1}$, the familiar optimal
+weight result for the generalized method of moments (GMM)
+\cite{Hansen,ZS}. The inverse sample covariance suffices with probability tending to one in this
+fixed-dimensional setting. In the language of estimating functions
+the optimal equation uses $L=J\T C^{-1}B$. Its variability matrix
+$\E[LL\T]$ is $M$. When these coefficients are differentiable, its
+sensitivity $-\E[D_\theta L]$ is also $M$, since derivatives of the
+coefficients multiply a centered residual. Its Godambe information,
+the sensitivity transposed times the inverse variability times the
+sensitivity, is therefore $M$ \cite{SM}. This comparison is within
+a specified class of estimating equations.
+
+\begin{table}[!t]
+\caption{The observation and the permitted operation determine which
+information is relevant. All comparisons are local.}\label{reading}
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.27\linewidth}LL@{}}
+\toprule
+Setting & Quantity compared & Decisive condition\\
+\midrule
+Full data \cite{Ly,Nielsen} & $F$, the covariance of the score & Regularity of the statistical model\\[3pt]
+Observing $U$ \cite{Pollard} & $F_U$, the covariance of the conditional score & $F_U=F$ if the score is a function of $U$\\[3pt]
+Local compression \cite{Alsing} & A statistic chosen at a reference parameter & Recording that score attains $F$ there\\[3pt]
+Moment bounds \cite{Jarrett,Carron,Stein,ZS} & $M$, the covariance of the linear projection & $M=F$ if the centered features span the score\\[3pt]
+Optimal GMM \cite{Hansen,CF} & $M^{-1}$, limiting covariance on the $\sqrt N$ scale & Consistency, full column rank and optimal weights\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The residual covariance $F-M$ vanishes precisely when the score is
+in the centered feature span. With $F$ and $M$ invertible this is
+also the condition for $M^{-1}=F^{-1}$. It is the finite i.i.d.\
+case of the score-span criterion of Carrasco and Florens \cite{CF},
+who also treat autocorrelated moments and infinitely many restrictions.
+With serial dependence a single-observation covariance generally
+misses the lag covariances of the estimating equations. With a
+growing list of features the sample covariance need not have a
+stable inverse. Neither extension follows from the calculation above.
+
+Consistency is an assumption here. A full-rank derivative alone
+cannot select the correct branch of a many-to-one moment map.
+
+\subsection{How to read a claim of information preservation}
+
+Table~\ref{reading} compares statements that can sound alike in
+applications. The third row permits a tailored statistic. The last two use a given mean map and covariance.
+
+For instance, the irrational coding in Example~\ref{counts} is lossless
+in the second row, yet its mean derivative is zero in the fourth.
+That distinction survives arbitrarily large sample sizes.
+
+\begin{example}[Identical moments, different information]\label{twolaws}
+Consider two bags of tickets. The first contains $-1,1$ in equal
+proportions. The second contains $-2,0,2$ in proportions $1:6:1$.
+Both have mean zero and variance one. Reading a ticket tells us
+which bag it came from.
+
+Let $A$ and $B$ be independent signs. Give $A$ mean $t=\tanh\theta$
+and let $B$ be fair. Choose the first bag on a positive sign and the
+second on a negative sign. One instrument uses $A$ and another uses
+$B$. Both use a parameter-independent random draw within the bag.
+Include the random seed in the full observation so that both readings
+are statistics of the same experiment. The full score is $S=A-t$.
+For either reading $U$ we have
+\[
+ \E_\theta U=0,\qquad \Var_\theta U=1,\qquad M=0,\qquad F=1-t^2 .
+\]
+The first reading has $F_U=F$, since $A=2\,\one_{\{|U|=1\}}-1$.
+The second has $F_U=0$. At $\theta=0$ even the two distributions
+of $U$ agree. Their derivatives as probability measures differ.
+
+\emph{Any prescribed number of moments.}
+The tickets are a centered $\mathrm{Bin}(4,1/2)$ draw conditional
+on odd or even parity. To see how far the example goes, fix an
+integer $n\ge3$, put $w_j=2^{-n}\binom nj$ for $0\le j\le n$ and
+$d_j=(-1)^{j+1}$. For every polynomial $f$ of degree less than $n$,
+\begin{equation}\label{parity}
+                  \sum_{j=0}^n w_j d_j f(j)=0 .
+\end{equation}
+Indeed the sum is a constant multiple of the $n$th forward
+difference of $f$ at zero. The odd and even bags each have mass
+$1/2$ and their conditional moments agree through order $n-1$.
+
+Independently of the signs, use a switch to select $A$ with known
+probability $\lambda\in[0,1]$ and $B$ otherwise. Write $D$ for
+the selected sign. Given $D$, sample $j$ from the weights conditional
+on $d_j=D$, and report $Y=j-n/2$. Two independent uniform seeds,
+one for the switch and one for the ticket, suffice for every $n$ and
+$\lambda$. The experiment observing both signs and both seeds stays
+fixed. The law of the reported value is
+\[
+       \mathbb P_\theta(Y=j-n/2)=w_j(1+\lambda t d_j).
+\]
+All probabilities are positive at finite $\theta$. Equation~\eqref{parity}
+fixes the first $n-1$ moments throughout the family. In particular
+for $U=(Y,\ldots,Y^r)\T$ with $1\le r<n/2$, even the entire covariance
+matrix $C$ is fixed and $M=0$.
+
+The sign $D$ can be read from $Y$. Given $D$, the ticket carries
+no further information. Since $\E D=\lambda t$ and
+$t'=1-t^2$, the binary score and information give
+\begin{equation}\label{continuum}
+ S_U=\frac{\lambda(1-t^2)}{1-\lambda^2t^2}(D-\lambda t),
+ \qquad
+ \frac{F_U}{F}=\frac{\lambda^2(1-t^2)}{1-\lambda^2t^2}.
+\end{equation}
+At any fixed finite $\theta$ this ratio increases continuously from
+zero to one. At zero it is $\lambda^2$. The single extra feature
+$\one_{\{D=1\}}$ recovers $F_U$ by linear fitting. No transformation
+of the reading can recover $F-F_U$.
+\end{example}
+
+What, then, do the matching conditions rule out? For an arbitrary
+finite list of powers through degree $r$, take $n=2r+1$. One experiment and one set of curves $(g,C,F)$ give the entire allowed
+interval $0\le F_U\le F$ at each point. The recording rule for a
+specified fraction may depend on the point. The endpoint rules work
+simultaneously for every $\theta$. The example concerns this
+particular set of curves. Other restrictions, such as a binary
+reading with known levels and mean function, can force $F_U=M$.
+
+Moment matching is a standard way to separate expectations of
+functions outside a polynomial class \cite[Eq.~(2.9)]{WY}.
+Here the separating function is parity, and the quantity of interest
+is the information in its changing probability. Carron and Neyrinck
+\cite{CN} give distinct laws with the same entire correlation
+hierarchy. On our finite support, interpolation would recover the
+score from sufficiently many powers. Section~\ref{hierarchy}
+explains why the order of the quantifiers matters.
+
+\subsection{When the other parameters are unknown}\label{nuisance}
+
+The quantity $u\T Fu$ measures change along a specified path.
+If the target is a scalar $\alpha$ and the other parameters $\beta$
+are unknown, variation in $\beta$ can mask variation in $\alpha$.
+Write $\theta=(\alpha,\beta\T)\T$. For any of the three information
+matrices $G$, define
+\begin{equation}\label{partial}
+ \mathcal I_\alpha(G)
+ =\min_b \begin{pmatrix}1\\-b\end{pmatrix}^{\!\mathsf T}
+        G\begin{pmatrix}1\\-b\end{pmatrix}
+ =G_{\alpha\alpha}
+  -G_{\alpha\beta}G_{\beta\beta}\pinv G_{\beta\alpha}.
+\end{equation}
+The minimum exists even for a singular nuisance block. Since $G$ is
+a Gram matrix, a null linear combination of nuisance scores is
+orthogonal to the target score, so the normal equations are consistent.
+For $G=F$ this removes the orthogonal projection of the target
+score onto the nuisance span \cite{vdV}. For positive definite $G$,
+block inversion gives $\mathcal I_\alpha(G)=1/(G^{-1})_{\alpha\alpha}$.
+With singular $G$ we compare residual norms. Attainability by a
+regular estimator is a separate question.
+
+Kagan and Rao \cite{KR} established monotonicity of efficient
+information under a statistic. Fewster and Jupp \cite{FJ} sharpened
+the comparison using conditional information. We spell out the
+scalar projection argument for the observation and the linear
+feature space together. It also accounts for singular blocks.
+
+Let $\mathcal N$ be the span of the components of $S_\beta$, let
+$\Pi$ denote orthogonal projection with the subspace as subscript,
+and set $s_*=(I-\Pi_{\mathcal N})S_\alpha$. For a closed subspace
+$\mathcal H$ of $L^2_0(P_\theta)$ write $P=\Pi_{\mathcal H}$ and
+$G_{\mathcal H}=\Cov(PS)$, projecting componentwise. The three
+choices of $\mathcal H$ are the centered feature span, the centered
+functions of $U$ and the full centered space. Their Gram matrices
+are $M,F_U,F$.
+
+\begin{proposition}[Adjustment after observation]\label{nuisprop}
+The adjusted score in $\mathcal H$ and its squared norm are
+\begin{equation}\label{hscore}
+ s_{\mathcal H}=\Pi_{\mathcal H\cap\mathcal N^\perp}s_*,
+ \qquad \mathcal I_\alpha(G_{\mathcal H})=\norm{s_{\mathcal H}}_2^2.
+\end{equation}
+In particular $\mathcal I_\alpha(M)\le\mathcal I_\alpha(F_U)
+\le\mathcal I_\alpha(F)$. For nested spaces equality holds exactly
+when the larger space's adjusted score lies in the smaller space.
+The loss from the full experiment is
+\begin{equation}\label{reproject}
+ \mathcal I_\alpha(F)-\mathcal I_\alpha(G_{\mathcal H})
+ =\norm{(I-P)s_*}_2^2+\norm{\Pi_{P\mathcal N}Ps_*}_2^2 .
+\end{equation}
+\end{proposition}
+\begin{proof}
+The minimum in \eqref{partial} is the squared distance of
+$PS_\alpha$ from $P\mathcal N$. This last space is finite dimensional.
+For $h\in\mathcal H$ and $v\in\mathcal N$,
+$\ip h{Pv}=\ip h v$. Hence
+$\mathcal H=P\mathcal N\oplus(\mathcal H\cap\mathcal N^\perp)$
+orthogonally. Projecting $PS_\alpha$ onto the second summand is
+equivalent to projecting $s_*$ there, since $S_\alpha-s_*$
+belongs to $\mathcal N$. This proves \eqref{hscore}.
+Intersection with $\mathcal N^\perp$ preserves nesting, so
+Pythagoras gives the ordering and the equality test. Finally
+$s_*=(I-P)s_*+\Pi_{P\mathcal N}Ps_*+s_{\mathcal H}$ is an
+orthogonal sum.
+\end{proof}
+
+The first loss in \eqref{reproject} comes from approximating the
+full efficient score. The second arises because $Ps_*$ can again
+be correlated with the observed nuisance scores. For $P$ equal to
+conditional expectation given $U$, dropping the second loss
+amounts to using $\E[s_*\mid U]$ without checking its nuisance
+orthogonality. This is the finite-dimensional projection issue behind
+the observed-data efficient score in missing-data problems
+\cite[Sec.~2]{NEW}. In score compression \cite[Eq.~(11)]{AW}
+one can instead construct $s_*$ from full scores at a reference
+point with an invertible nuisance block. Recording that score
+satisfies the equality test there. The result is local and gives
+no general likelihood factorization.
+
+Consider independent readings
+$X_1\sim\N(\alpha+\beta,1)$ and $X_2\sim\N(\beta,1)$.
+The second reading measures an unknown offset. Recording only
+$U=X_1$ gives
+\[
+ F=\begin{pmatrix}1&1\\1&2\end{pmatrix},\qquad
+ M=F_U=\begin{pmatrix}1&1\\1&1\end{pmatrix}.
+\]
+With $\beta$ fixed, $X_1$ retains the entire $\alpha$ direction.
+With $\beta$ unknown, its adjusted information is zero and the
+full experiment has $1/2$. The efficient score in the full experiment is
+$(X_1-X_2-\alpha)/2$. Merely conditioning it on $X_1$ gives variance
+$1/4$, which overstates the information in that reading. One must
+adjust for the nuisance scores available \emph{after} observation.
+The two squared norms in \eqref{reproject} are each $1/4$.
+Recording $X_2$ adds zero in the fixed $\alpha$ direction in
+\eqref{increment} and restores all the adjusted information.
+
+\emph{Comparison with conditional information.}
+Write $G=G_{\mathcal H}$ and $K=F-G$. For a statistic, $K$ is the
+expected conditional score covariance in \eqref{split}. Minimizing
+a sum over a common $b$ in \eqref{partial} gives
+\[
+ \mathcal I_\alpha(F)\ \ge\
+ \mathcal I_\alpha(G)+\mathcal I_\alpha(K).
+\]
+When both nuisance blocks are positive definite this is
+\cite[Proposition~1]{FJ} for a scalar target. Their equality test
+equates the two fitted nuisance coefficients. For singular blocks
+the same minimization gives an intersection test. Equality holds
+exactly when the two sets of minimizers intersect, since the sum
+attains its minimum. In the offset example the two separate minima
+are zero, at $b=1$ and $b=0$. Their sum misses the entire calibration gain. With $G=M(U)$ and $K=M(U,W)-M(U)$ the same minimization
+applies to the larger feature list, with $F$ replaced by $M(U,W)$.
+The target gains nothing exactly when some minimizer for $G$ makes
+the $K$ form zero. When both optimal covariances exist, this is
+partial redundancy for the target \cite{BQSW}.
+
+\emph{Calibration of the ticket experiment.}
+Replace $\theta$ by $\alpha+\beta$ in Example~\ref{twolaws} and
+independently record $Z\sim\N(\beta,1/c)$ with known $c>0$.
+If the chosen observation or linear fit contributes information $h$ about the sum,
+the joint matrix and its adjusted information are
+\begin{equation}\label{calibticket}
+  G(h)=\begin{pmatrix}h&h\\h&h+c\end{pmatrix},
+  \qquad \mathcal I_\alpha(G(h))=\frac{hc}{h+c}.
+\end{equation}
+The two independent score contributions give $h(1-b)^2+cb^2$.
+The signs supply $h=F$ and the ticket supplies $h=F_U$, where
+$F$ and $F_U$ are the scalar quantities in Example~\ref{twolaws}.
+A linear fit using just the first $r$ powers supplies $h=0$ when
+$2r<n$. Every comparison keeps the calibration reading $Z$.
+Adding parity to the fit gives $h=F_U$. For example, at $t=0$,
+$\lambda=1/2$ and $c=1$, the adjusted values are
+$1/2,1/5,0$. The reading retains $1/4$ of the information when
+the offset is known and $2/5$ when it is unknown. The absolute
+information in the reading with calibration has fallen from
+$1/4$ to $1/5$. A larger fraction here reflects the smaller
+benchmark.
+
+We can account for the whole difference. Let $S$ be the score
+for the sum and $R=c(Z-\beta)$ the independent calibration score.
+Then $s_*=(cS-FR)/(F+c)$. If $PS$ has variance $h$ and $PR=R$,
+the lost component of $s_*$ is $c(S-PS)/(F+c)$. The observed
+nuisance score is $PS+R$ and its inner product with $Ps_*$ is
+$c(h-F)/(F+c)$. Thus the losses in \eqref{reproject} are
+\[
+ \frac{c^2(F-h)}{(F+c)^2}
+ \quad\text{and}\quad
+ \frac{c^2(F-h)^2}{(F+c)^2(h+c)}.
+\]
+For the ticket above they are $3/16$ and $9/80$, summing to
+$3/10=1/2-1/5$. Only the first would appear if we simply
+projected the full efficient score onto the readings.
+
+\section{What a moment matrix determines}\label{matrices}
+
+The rank of $C$ counts linearly independent centered features.
+The rank of $J$ counts the independent local changes in their means.
+Since $\im J\subseteq\im C$,
+\begin{equation}\label{rankJ}
+ \ker M=\ker J,\qquad \rank M=\rank J\le \rank C.
+\end{equation}
+This follows because $u\T Mu=\norm{(C\pinv)^{1/2}Ju}^2$ and
+$C\pinv$ is positive definite on $\im C$.
+The four-point recoding in Example~\ref{fold} has a positive variance
+and zero derivative. This distinction will matter when we read
+statistical claims from ranks.
+
+\subsection{An affine dimension from second moments}
+
+Let $X\in\R^n$ have finite second moments, mean $\mu$, second raw
+moment $Q=\E[XX\T]$ and covariance $\Sigma$. Write $b(x)=(1,x\T)\T$.
+The Gram matrix of the constant and the coordinates has a convenient
+factorization,
+\begin{equation}\label{schur}
+ H=\E[b(X)b(X)\T]=
+ \begin{pmatrix}1&\mu\T\\\mu&Q\end{pmatrix},
+ \quad L_\mu H L_\mu\T=\begin{pmatrix}1&0\\0&\Sigma\end{pmatrix},
+ \quad L_\mu=\begin{pmatrix}1&0\\-\mu&I\end{pmatrix}.
+\end{equation}
+The lower block is the Schur complement of $1$. Since $\det L_\mu=1$,
+$\det H=\det\Sigma$ and $\rank H=1+\rank\Sigma$.
+
+\begin{proposition}\label{support}
+For the topological support $A$ of the law of $X$,
+\[
+ \aff A=\mu+\im\Sigma,\qquad
+ \ker H\simeq I(A)\cap\R[x_1,\ldots,x_n]_{\le1},
+\]
+where $I(A)$ consists of polynomials vanishing on $A$.
+\end{proposition}
+\begin{proof}
+For an affine function $f(x)=c_0+c\T x$, the quadratic form of $H$
+at $(c_0,c\T)\T$ is
+$\E[f(X)^2]=(c_0+c\T\mu)^2+c\T\Sigma c$.
+It vanishes precisely when $f$ is zero on $A$, by continuity and the
+definition of support. All such equations have the form
+$c\T(x-\mu)=0$ with $c\in\ker\Sigma$. Their common solution set is
+$\mu+(\ker\Sigma)^\perp$.
+\end{proof}
+
+The rank measures affine dimension, even for curved supports. A uniform
+point on the unit circle has covariance $I_2/2$. Its affine hull is the
+whole plane. To see the equation $x_1^2+x_2^2-1=0$ in a kernel, use
+monomials of degree at most two in place of the coordinates. Their Gram
+matrix requires fourth moments. The circle illustrates why a single relation
+can involve both a constant and a quadratic term.
+
+\subsection{Which second moments can occur?}\label{feasible}
+
+Allow all probability laws on $\R^n$. A pair $(\mu,Q)$ is realizable
+exactly when $H\succeq0$. Indeed, if $Q-\mu\mu\T\succeq0$, the variable
+$\mu+\Sigma^{1/2}Z$ with $Z\sim\N(0,I_n)$ realizes the pair. This affine
+slice of the positive semidefinite cone is a spectrahedron.
+Strictly positive definite matrices are interior points. At a
+singular feasible matrix choose a nonzero $c\in\ker\Sigma$.
+Replacing $Q$ by $Q-\varepsilon cc\T$ for any $\varepsilon>0$
+violates feasibility, so these and only these points form the
+boundary. The condition changes with a
+support restriction, as Figure~\ref{triangle} illustrates.
+
+On the real line the condition is simply $m_2\ge m_1^2$, where
+$m_j=\E X^j$. Restricting $X$ to $\{0,1,2\}$ gives an affine
+inverse for the probabilities $p_i=\mathbb P(X=i)$,
+\[
+ p_2=(m_2-m_1)/2,\quad p_1=2m_1-m_2,\quad p_0=1-(3m_1-m_2)/2 .
+\]
+These three nonnegativity constraints define the triangle in
+Figure~\ref{triangle}. The extra equation $p_1^2=p_0p_2$ picks out
+a conic arc. Thus the support constraint and the model constraint can
+both be seen in the same plane.
+
+For example, the point $(1,1)$ satisfies the support constraints
+but lies outside the closure of the model \eqref{dial}. At $(1,5/3)$
+the law is uniform and the feature $V$ has positive variance. Yet
+its linear information is zero there. Feasibility and the response
+to a parameter change require different calculations. Appendix~\ref{algapp}
+describes which constraints survive when only polynomial equalities
+are retained.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+ \coordinate (a) at (0,0); \coordinate (b) at (2.05,3.50);
+ \coordinate (c) at (4.10,0);
+ \filldraw[fill=pine!8,draw=navy] (a)--(b)--(c)--cycle;
+ \foreach \s in {.25,.5,.75}{
+ \draw[white] ($(a)!\s!(b)$)--($(c)!\s!(b)$);
+ \draw[white] ($(b)!\s!(c)$)--($(a)!\s!(c)$);
+ \draw[white] ($(a)!\s!(b)$)--($(a)!\s!(c)$);}
+ \draw[pine,very thick,domain=0:1,samples=91] plot
+ ({2.05*(\x+\x*\x)/(1-\x+\x*\x)},{3.50*\x*(1-\x)/(1-\x+\x*\x)});
+ \node[below] at (a){$\delta_0$};\node[above] at (b){$\delta_1$};
+ \node[below] at (c){$\delta_2$};
+ \fill[pine] (2.05,1.1667) circle(1.7pt) node[above=2pt,navy]{$\theta=0$};
+ \fill[rust] (2.92857,1) circle(1.8pt);
+ \draw[rust] (2.92857,1)--(3.58,2.02) node[above,navy]{$\log 2$};
+ \node at (2.05,-.8){(a) Probability simplex};
+ \begin{scope}[shift={(6,0)}]
+ \filldraw[draw=navy,fill=pine!8] (0,0)--(1.85,.875)--(3.70,3.5)--cycle;
+ \draw[navy,-{Stealth}] (-.14,0)--(4.20,0)node[right]{$m_1$};
+ \draw[navy,-{Stealth}] (0,-.14)--(0,3.95)node[left]{$m_2$};
+ \draw[rust,dashed,thick,domain=0:2.10,samples=66] plot ({1.85*\x},{.875*\x*\x});
+ \draw[pine,very thick,domain=0:1,samples=100] plot
+ ({1.85*(\x+\x*\x)/(1-\x+\x*\x)},{.875*(\x+3*\x*\x)/(1-\x+\x*\x)});
+ \draw[navy,thin,{Stealth}-{Stealth}] (1.85,.89)--(1.85,1.44);
+ \node[navy,anchor=east] at (1.56,1.34){$2/3$};
+ \fill[pine] (1.85,1.4583)circle(1.7pt);
+ \fill[rust] (2.64286,2.25)circle(1.8pt);
+ \node[below right]at(1.85,.875){$(1,1)$};
+ \node[above left]at(3.70,3.5){$(2,4)$};
+ \node[below] at(0,0){$(0,0)$};
+ \node at (2.05,-.8){(b) First two moments};
+ \end{scope}
+\end{tikzpicture}
+\caption{The shaded sets correspond under the affine moment map. The
+solid curve is the family \eqref{dial} with its two limits. The dashed
+parabola represents point masses on the real line. At the uniform law
+the vertical gap to the parabola is $2/3$. The vertex $\delta_1$ is
+outside the closure of the family.}\label{triangle}
+\end{figure}
+
+\subsection{A simplex formula and its signed counterpart}\label{signedsec}
+
+Consider two lists $a_i,b_i\in\R^d$, indexed by the same outcome $i$,
+with probabilities $p_i$. The lists are finite. Here $b_i$ denotes a point in the second
+list. Let $A_+$ and $B_+$ have columns $(1,a_i\T)\T$ and $(1,b_i\T)\T$.
+For each set $I$ of $d+1$ indices in increasing order, write
+$\Delta_a(I)=\det(A_{+,I})$ and define $\Delta_b(I)$ in the same order.
+Let $T=a_i$, $U=b_i$ on outcome $i$.
+
+\begin{proposition}[Signed volumes]\label{signed}
+With $p_I=\prod_{i\in I}p_i$,
+\begin{align}
+ \det\Cov(U,T)&=\sum_{|I|=d+1}p_I\,\Delta_b(I)\Delta_a(I),\label{mixed}\\
+ \det\Cov(T)&=(d!)^2\sum_{|I|=d+1}p_I\,
+          \vol_d(\conv\{a_i:i\in I\})^2.\label{positive}
+\end{align}
+\end{proposition}
+\begin{proof}
+The matrix $B_+\diag(p)A_+\T$ has upper left entry $1$ and Schur
+complement $\Cov(U,T)$. Apply Cauchy--Binet to its determinant.
+For $U=T$ each term is a square times a probability product. Subtracting
+the first column from the others identifies $|\Delta_a(I)|$ with
+$d!$ times Euclidean simplex volume.
+\end{proof}
+
+Formula~\eqref{positive} is the finite-support form of a random
+simplex identity \cite{PWZ}. In \eqref{mixed} orientations can cause
+cancellation. If all nonzero products have the same sign and at least
+one exists, the cross-covariance is nonsingular at every positive $p$.
+We return to the distinction between this condition and injectivity
+in Section~\ref{oriented}.
+
+For \eqref{dial} put $t=e^\theta$ and $Z=1+t+t^2$. Then
+\begin{equation}\label{curve}
+ \begin{aligned}
+ m_1&=\frac{t+2t^2}{Z},&m_2&=\frac{t+4t^2}{Z},\\
+ \Var(X)&=\frac{t+4t^2+t^3}{Z^2},& \Cov(V,X)&=\frac{t-t^3}{Z^2}.
+ \end{aligned}
+\end{equation}
+For $V$, the differences on the pairs $(0,1)$ and $(1,2)$ have
+opposite signs, while both differences for $X$ are positive.
+The terms $p_0p_1$ and $-p_1p_2$ cancel at $t=1$.
+No such cancellation is possible for $\Var(X)$.
+
+\subsection{How far can polynomial features take us?}\label{hierarchy}
+
+Suppose all moments exist and the differentiability conditions of
+Section~\ref{score} hold for every monomial. Let $U_r$ list nonconstant
+monomials through degree $r$ and write $M_r$ for \eqref{defM}. The
+Gram matrix of $(1,U_r\T)\T$ uses moments through degree $2r$. Its kernel
+is the space of vanishing polynomials of degree at most $r$, by the
+same argument as Proposition~\ref{support}. For each direction $u$,
+\begin{equation}\label{poly}
+ u\T(F-M_r)u=\inf_{\deg f\le r}\E[(u\T S-f(X))^2].
+\end{equation}
+Consequently $M_r$ increases in positive semidefinite order. It
+converges to $F$ exactly when every component of the score belongs to
+the closed span of polynomials. This is the projection interpretation
+of moment expansions of information \cite{Jarrett,Carron}.
+With linearly independent powers, orthogonalizing one degree at a
+time makes the coefficients in such an expansion exactly the gains
+in \eqref{increment} for a scalar score, after squaring the
+coefficients in an orthonormal basis.
+For a fixed support of $s\ge2$ distinct points, choose a linear functional
+taking distinct values on them. The excluded functionals form finitely
+many proper hyperplanes. Univariate interpolation now gives
+$M_{s-1}=F$. For the ticket law in Example~\ref{twolaws}, the score for
+the observed ticket is a multiple of centered parity. Equation~\eqref{parity}
+makes its projection zero through order $n-1$, while interpolation
+recovers it at order $n$. The limit here is the information of the
+ticket law. Applying polynomials to the ticket cannot restore a sign
+lost by the instrument.
+On compact support polynomial density follows from
+Stone--Weierstrass and density of continuous functions in $L^2$.
+
+\begin{example}[A score missed by every polynomial]\label{heyde}
+Let $f_0$ be the density of $X=e^Z$ for $Z\sim\N(0,1)$ and set
+\[
+ f_\theta(x)=f_0(x)\{1+\theta\sin(2\pi\log x)\},\quad x>0,\quad
+ |\theta|<1 .
+\]
+This is the classical lognormal perturbation \cite{Heyde}. For each
+integer $k\ge0$ the perturbation to the $k$th moment is proportional to
+\[
+ \Im\E e^{(k+2\pi i)Z}
+       =e^{(k^2-4\pi^2)/2}\sin(2\pi k)=0 .
+\]
+The case $k=0$ proves normalization. At zero, the score is
+$\sin(2\pi\log X)$, so $F=(1-e^{-8\pi^2})/2>0$ while every $M_r=0$.
+For every $|\theta|<1$ the score is the sine divided by
+$1+\theta\sin(2\pi\log X)$, which is bounded at that parameter and
+orthogonal to every polynomial by the same integration.
+Even $U_1=X$ is fully informative as an observation. What fails here
+is recovery by linear combinations of powers.
+\end{example}
+
+Equation~\eqref{poly} quantifies the approximation required. Density
+of polynomials in the whole space is sufficient. For a particular
+model one only needs to approximate its score.
+
+\subsection{Where heavy tails stop the hierarchy}\label{heavy}
+
+The preceding hierarchy can also stop at a finite order. For a
+unit-scale Student location model let $Z=X-\theta\sim t_\nu$ with
+$\nu>0$. Its density is proportional to
+$(1+z^2/\nu)^{-(\nu+1)/2}$. For $s>0$, $\E|Z|^s$ is finite exactly when
+$s<\nu$. The location derivative equals the score times the density. On a bounded interval of locations the densities are bounded above by a common multiple of $(1+|x|)^{-(\nu+1)}$, which also justifies differentiation of the integrable powers. The score is bounded for every
+fixed $\nu$, and
+\begin{equation}\label{student}
+ S=\frac{(\nu+1)Z}{\nu+Z^2},\qquad
+ F=\frac{\nu+1}{\nu+3},\qquad
+ M_1=\frac{\nu-2}{\nu}\quad(\nu>2).
+\end{equation}
+Indeed $Y=Z^2/(\nu+Z^2)$ has a $\mathrm{Beta}(1/2,\nu/2)$ density
+by change of variable. Use $S^2=(\nu+1)^2Y(1-Y)/\nu$ for $F$ and
+$\E Z^2=\nu\E[Y/(1-Y)]$ for $M_1$.
+
+For $t_3$ the mean captures half the information. At $\nu=5$ the
+fraction rises to $4/5$. Adding $X^2$ then gives no gain because its
+residual after fitting $1,X$ is even in $Z$ and the score is odd.
+$X^3$ is already outside $L^2$. At $\nu=2$ the mean exists but
+$\Var(X)$ is infinite, so \eqref{defM} cannot be used with $U=X$.
+There is no such obstacle for the fixed feature
+$U(x)=S_{\theta_0}(x)$ evaluated at a reference value $\theta_0$.
+It attains $F$ at $\theta_0$ by Theorem~\ref{projection}, the local
+idea behind score compression \cite{Alsing}. Substituting a moving
+score into the derivative of the mean would instead differentiate the
+identity $\E_\theta S_\theta=0$.
+
+\section{Identification and efficiency in Gaussian mixtures}\label{mixtures}
+
+Can a statistician recover the parameter from the population
+moments? If so, how precise is the estimate obtained from the
+sample moments? A Gaussian example shows why both questions matter.
+
+\subsection{Can a Gaussian match the moments?}
+
+For $X\sim\N(\mu,v)$, $v>0$, expansion of $\exp(\mu t+vt^2/2)$ gives
+\begin{equation}\label{normal}
+ (m_1,m_2,m_3,m_4)=(\mu,\ \mu^2+v,\ \mu^3+3\mu v,\
+                                  \mu^4+6\mu^2v+3v^2).
+\end{equation}
+Set $\kappa_1=m_1$, $\kappa_2=m_2-m_1^2$ and
+\begin{align*}
+ \kappa_3&=m_3-3m_1m_2+2m_1^3,\\
+ \kappa_4&=m_4-4m_1m_3-3m_2^2+12m_1^2m_2-6m_1^4 .
+\end{align*}
+Each cumulant equals the corresponding raw moment plus a polynomial
+in the preceding moments. The change of coordinates has a polynomial
+inverse. The four moments therefore match some nondegenerate
+Gaussian exactly when $\kappa_2>0$ and $\kappa_3=\kappa_4=0$.
+The matching parameters are $\mu=\kappa_1$ and $v=\kappa_2$.
+
+A law placing masses $1/6,2/3,1/6$ at $-\sqrt3,0,\sqrt3$ gives
+$(0,1,0,3)$, just as a standard Gaussian does. Its sixth moment is $9$,
+whereas the Gaussian sixth moment is $15$. Agreement of four moments can establish
+compatibility with a Gaussian law even when the data come from a
+discrete distribution.
+
+\subsection{How many parameters fit the moments?}
+
+A two-component Gaussian mixture has two means, two positive
+variances and a weight $\lambda\in(0,1)$. For
+each $j$ the mixture moment is
+$\lambda m_j(\mu_1,v_1)+(1-\lambda)m_j(\mu_2,v_2)$.
+The polynomial equations for the component parameters may have
+several solutions, even after we identify label permutations.
+Their solution set at a given vector of moments is called a
+\emph{fiber}. Algebraic counts use complex parameters.
+Here \emph{generic} means away from a proper algebraic subset of the
+model image.
+
+\begin{table}[htb]
+\caption{Two Gaussian components. The number of solutions concerns
+generic model moments over $\C$, ignoring label permutations.
+The last column gives the highest moment used to form $C$ for the
+listed powers \cite{AFS,ARS,LAR}.}\label{degrees}
+\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Features & Unordered solutions & Order for $C$\\
+\midrule
+$X,\ldots,X^5$ & $9$ & $10$\\
+$X,\ldots,X^6$ & $1$ & $12$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pearson's
+elimination \cite{Pearson,AFS} uses a degree-nine polynomial in
+$(\mu_1-m_1)(\mu_2-m_1)$ after centering. Generically the five
+moments yield nine unordered complex solutions, or eighteen with
+labels. Only real solutions with admissible weights and variances describe mixtures.
+Lazard \cite{Laz} analyzed the six-moment inverse problem.
+The rational reconstruction in \cite[Sec.~3]{AFS} expresses the sum
+and product of the centered means in cumulants on a dense open set.
+Their two roots give the means up to permutation. With distinct
+means, the first moment fixes the weight. The second and third then
+give two linear equations in the variances with determinant
+$3\lambda(1-\lambda)(\mu_2-\mu_1)$. This explains the six-moment
+entry \cite[Remark~3.1]{LAR}. Table~\ref{degrees} separates the
+number of inverse solutions from the highest order appearing
+in the covariance. The latter is a requirement for the efficiency
+calculation. In the just-identified five-equation case the influence
+matrix $A_W$ is already $J^{-1}$ for every positive weight. Appendix~\ref{algapp} explains the distinct
+degree $39$ that appears in the equation for realizable moment
+vectors in the projective closure.
+
+At a real interior point where the five-moment Jacobian is invertible,
+$M$ for $U=(X,\ldots,X^5)\T$ is positive definite. The covariance
+of these powers is nonsingular because the density is positive on
+the line. This weighting matrix uses moments up to degree ten.
+Local inversion of the five means is compatible with multiple complex
+preimages. Coincident components illustrate a different failure.
+Changing their relative weight leaves the law fixed, producing a zero
+score direction even with all moments available.
+
+\subsection{How much information does an identifying moment retain?}\label{symmix}
+
+A one-parameter slice makes the difference quantitative. Let
+$X=aB+Z$, with independent $B$ uniform on $\{-1,1\}$ and
+$Z\sim\N(0,1)$. Restrict $a>0$ to fix the labels. With $\phi$ the
+standard normal density, the likelihood and score are
+\[
+ p_a(x)=\phi(x)e^{-a^2/2}\cosh(ax),\qquad
+ S_a(x)=x\tanh(ax)-a .
+\]
+The second moment $1+a^2$ determines $a$ uniquely. Symmetry makes
+$X$ orthogonal to $S_a$ and $X^2$, so the first two powers give
+\begin{equation}\label{mixeff}
+ \Var_a(X^2)=2+4a^2,\qquad
+ M_2=\frac{4a^2}{2+4a^2}<F(a)=\E_a[S_a^2]\le 1 .
+\end{equation}
+For the strict inequality, $S_a(x)$ is even and grows as $|x|$
+at infinity. No polynomial agrees with it on the line. Almost sure
+agreement would imply agreement everywhere by continuity and
+positivity of the density. Thus $M_r<F(a)$ for every finite $r$.
+For the upper bound, observing $(X,B)$ gives score $B(X-aB)=BZ$ of
+variance one. In fact $\E[B\mid X]=\tanh(aX)$ by Bayes' rule.
+Applying \eqref{split} to the full pair, recording $X$ and fitting
+its first two powers now yields
+\[
+ \begin{aligned}
+  1-F(a)&=\E_a[X^2/\cosh^2(aX)]>0,\\
+  F(a)-M_2&=\inf_{\deg f\le2}\E_a[(S_a(X)-f(X))^2].
+ \end{aligned}
+\]
+Thus more powers can address only the second loss. Recovering
+the missing label would address the first.
+
+In this example $M_r$ tends to $F(a)$ as $r$ increases.
+If $h\in L^2(P_a)$ is orthogonal to every power including the
+constant, $\E_a[h(X)e^{zX}]$ is entire in $z$ by Cauchy--Schwarz and
+the Gaussian tails, and every derivative at zero vanishes.
+Uniqueness of Fourier transforms of finite measures gives $h=0$
+almost surely. Compare Example~\ref{heyde}.
+
+Now fix the moment order at two. At large $a$, \eqref{mixeff}
+squeezes both informations to one. At the opposite end, use the same
+$B,Z$ for all $a$ and note that
+\[
+ \frac{S_a(aB+Z)}{a}\longrightarrow Z^2-1,\qquad
+ \left|\frac{S_a(aB+Z)}{a}\right|\le (|Z|+1)^2+1 \quad (0<a\le1).
+\]
+The bound follows from $|\tanh t|\le |t|$. Dominated convergence
+therefore gives
+\begin{equation}\label{weakmix}
+ \lim_{a\downarrow0} F(a)/a^2=2,\qquad
+ \lim_{a\downarrow0}M_2/F(a)=1 .
+\end{equation}
+At each fixed $a>0$, the estimator
+$\sqrt{\max\{0,\overline{X^2}-1\}}$ is consistent. The delta method
+gives limiting variance $1/M_2$ on the $\sqrt N$ scale. Its efficiency
+relative to the information bound is $M_2/F(a)$. At small separation it is close to
+one even as $1/M_2$ diverges. At $a=0$ the
+mean derivative vanishes, so the regular calculation in
+Section~\ref{gmm} no longer applies. The order of limits matters.
+
+For example, at $a=0.1$ direct integration gives
+$F\approx0.019610$ and $M_2/F\approx0.99987$. At $a=1$ these
+numbers are $0.733912$ and $0.90837$. Thus the more efficient
+moment estimate in relative terms is the less precise one.
+These values follow by integrating $S_a(a+z)^2$ against $\phi(z)$
+on $[-10,10]$ with mesh $0.0025$, using the evenness of $S_a^2$.
+
+For a broader comparison, Balanov, Bendory and Edidin
+\cite[Theorem 3.1]{BBE} bound the discrepancy between Fisher and
+optimally weighted moment information for Gaussian latent-variable
+models at low signal-to-noise ratios. On their identifiable subspace, with powers through order $L$,
+the discrepancy in operator norm is $O(\mathrm{SNR}^{L+1})$.
+Relative inverse-information equivalence also requires $L$ at least
+their local identification order. Their limit varies the noise
+level at a fixed parameter. Here the noise variance is fixed and the
+component means approach coincidence. Equation~\eqref{weakmix}
+uses a direct limit in this parameterization. It explains how a
+strict loss at every positive separation can coexist with a
+relative efficiency tending to one.
+
+\section{When covariance is the metric}\label{exponential}
+
+\subsection{Lengths and coordinates}
+
+Suppose in addition that the density can be differentiated twice under
+the integral and that the log-density admits a second-order Taylor
+expansion with integrable domination under the reference law in a
+neighborhood of the parameter. Differentiating $\E S=0$ gives
+$F=-\E\nabla^2\log p_\theta(X)$. Taylor expansion then yields
+\begin{equation}\label{KLlocal}
+ \KL{P_\theta}{P_{\theta+h}}=\tfrac12 h\T F h+o(\norm h^2).
+\end{equation}
+Here $\KL P Q=\int\log(dP/dQ)\,dP$ for $P\ll Q$, and is infinite
+otherwise. The score has mean zero, so the linear term vanishes.
+Under a change $\theta=\theta(\xi)$ with derivative $D$, the matrix in
+the new coordinates is $D\T FD$. Where $F$ is positive definite it
+defines a Riemannian metric on a smooth regular model \cite{AN}. A path has length
+$\int(\dot\theta\T F\dot\theta)^{1/2}\,dt$. The infimum over connecting
+paths defines the Fisher--Rao distance on an identifiable regular model.
+
+The matrix $M$ transforms by the same congruence because $J$ becomes
+$JD$. Thus the ratio $u\T M u/(u\T F u)$ is invariant when the
+same tangent is expressed in new coordinates and has positive length.
+For a scalar target with unknown nuisance parameters, compare the
+adjusted quantities in \eqref{partial} instead.
+
+For the exponential family
+\begin{equation}\label{ef}
+ p_\theta(x)=h(x)e^{\theta\T T(x)-\psi(\theta)},\quad
+ \psi(\theta)=\log\int e^{\theta\T T(x)} h(x)\,d\nu(x),
+\end{equation}
+take $\theta$ in the interior of the natural domain. Then
+\begin{align}
+ \eta=\nabla\psi&=\E T,\qquad S=T-\eta,\nonumber\\
+ D_\theta\eta&=\nabla^2\psi=\Cov(T)=F,\qquad
+ D_\theta\E U=\Cov(U,T).\label{master}
+\end{align}
+These identities follow by differentiating the normalizing integral
+and the feature mean. Equation~\eqref{schur} for $T$ therefore
+gives $\rank H_T=1+\rank F$ and $\det H_T=\det F$. The choice
+$U=T$ attains the linear bound in Theorem~\ref{projection}. More
+generally, for positive common support, the bound is attained in all
+directions if and only if $T$ is an affine function of $U$ almost
+surely. This condition at a single interior point then holds throughout
+the family because the null sets are shared.
+
+\subsection{Two affine coordinates and a second Pythagorean identity}
+
+In a minimal representation there is no nontrivial affine constraint
+on $T$, so $F$ is positive definite. On the image of the mean map,
+the Legendre transform $\psi^*(\eta)=\sup_\theta
+(\theta\T\eta-\psi(\theta))$ satisfies
+\[
+             \nabla\psi^*=\theta,\qquad \nabla^2\psi^*=F^{-1}.
+\]
+In fact the maximizer is unique by strict convexity, and differentiating
+$\nabla\psi(\theta)=\eta$ gives the second formula. The metric in
+mean coordinates is $F^{-1}$.
+
+A connection specifies how to compare tangent vectors at nearby points.
+In information geometry, natural coordinates are affine for the
+exponential connection and mean coordinates are affine for its dual
+mixture connection \cite{AN,Nielsen}. Along a natural-coordinate segment
+the density is proportional to $p_0^{1-t}p_1^t$. A mean-coordinate
+segment makes expectations of $T$ vary linearly. These constraints need
+not give the mixture density $(1-t)p_0+tp_1$ in a subfamily. The two
+flat connections are distinct from the Levi-Civita connection in
+general. The third derivatives of $\psi$ are the third joint cumulants
+of $T$ and give the components of the Amari--Chentsov tensor in natural
+coordinates.
+
+If a law $Q$ has $\E_Q T=\nabla\psi(\theta_*)$ at an interior parameter
+and all divergences below are finite, then
+\begin{equation}\label{pyth}
+ \KL{Q}{P_\theta}=\KL{Q}{P_{\theta_*}}+
+                              \KL{P_{\theta_*}}{P_\theta}.
+\end{equation}
+Indeed $\log(p_{\theta_*}/p_\theta)$ is affine in $T$, so its expectations
+under $Q$ and $P_{\theta_*}$ agree. The last term is the Bregman
+divergence $\psi(\theta)-\psi(\theta_*)-\nabla\psi(\theta_*)\T(\theta-\theta_*)$.
+Like \eqref{const}, this identity separates the cost of the best fit
+from the additional cost of a different fit \cite{AN}. Direction
+matters. In \eqref{dial}, $Q=\delta_1$ has mean one, so $\theta_*=0$
+and the minimum is $\log 3$. Every reverse divergence is infinite.
+
+\subsection{The normal family and a heavy-tailed contrast}
+
+For the normal family, $T=(X,X^2)\T$, $\theta=(\mu/v,-1/(2v))\T$,
+and $\eta=(\mu,\mu^2+v)\T$. Taking $h=1$ in \eqref{ef} gives
+$\psi=-\theta_1^2/(4\theta_2)+\frac12\log(-\pi/\theta_2)$.
+Substitution of \eqref{normal} in \eqref{master} gives
+\begin{align}
+ F_\theta&=\begin{pmatrix}
+ m_2-m_1^2&m_3-m_1m_2\\m_3-m_1m_2&m_4-m_2^2
+ \end{pmatrix}
+ =\begin{pmatrix}v&2\mu v\\2\mu v&4\mu^2v+2v^2\end{pmatrix},\nonumber\\
+ \det F_\theta&=2v^3=\det(m_{i+j})_{0\le i,j\le 2}.\label{gaussdet}
+\end{align}
+Here we use the covariance of the sufficient statistic.
+High cumulants of $X^2$ survive even though $X$ is normal.
+
+Now use $\sigma=\sqrt v$ and $Z=(X-\mu)/\sigma$. The score in
+$(\mu,\sigma)$ is $(Z,Z^2-1)\T/\sigma$. Its metric is
+\begin{equation}\label{hyperbolic}
+ ds^2=\frac{d\mu^2+2d\sigma^2}{\sigma^2}
+     =2\,\frac{du^2+dw^2}{w^2},\qquad (u,w)=(\mu/\sqrt2,\sigma).
+\end{equation}
+In conformal coordinates $ds^2=e^{2f}(du^2+dw^2)$ with
+$f=\tfrac12\log 2-\log w$. Hence the Gaussian curvature
+$-e^{-2f}\Delta f$ equals $-1/2$. For the Fisher--Rao distance
+in the normal family see \cite{Normal}.
+At fixed $\sigma$, the information for $\mu$ is $1/v$, whereas it
+is $v$ for $\mu/v$. With both parameters variable the determinant
+$2/\sigma^4$ diverges at a point mass, while \eqref{gaussdet} tends
+to zero. The change of coordinates has Jacobian determinant
+$\sigma^{-5}$, accounting for the two limits. There is also a coordinate-free test. Every path from scale $\sigma_0$ to scale $\sigma_1$
+has length at least $\sqrt2\,|\log(\sigma_1/\sigma_0)|$, by
+\eqref{hyperbolic}. Point masses are infinitely far away inside this
+family.
+
+The Student calculation in Section~\ref{heavy} gives a contrasting
+example. At $\nu=1$ the location information is $1/2$ at unit scale,
+even though the observation lacks a mean. The Gaussian fit illustrates
+a different threshold. For $t_3$ all forward divergences to
+nondegenerate Gaussians are finite and \eqref{pyth} picks $\N(0,3)$.
+For $t_2$ the log density is integrable under its own law whereas
+every Gaussian negative log density has infinite expectation.
+A finite score norm, a finite moment covariance and a finite forward
+divergence require separate checks.
+
+\section{Finite exponential families and orientations}\label{finite}
+
+\subsection{Recovering a natural parameter from a mean}
+
+Take points $a_i\in\R^d$, $1\le i\le s$, and weights $w_i>0$. Put
+\begin{equation}\label{finitefamily}
+ p_i(\theta)=w_i\exp(a_i\T\theta-\psi(\theta)),\qquad
+ \psi(\theta)=\log\sum_i w_i e^{a_i\T\theta}.
+\end{equation}
+Here $T(i)=a_i$ and $P=\conv\{a_i\}$. Assume $\aff P=\R^d$.
+Positive probabilities imply $\E T\in\operatorname{int}P$ and
+$F\succ0$. For $b$ in the interior, a ball of radius $\rho>0$
+about $b$ lies in $P$. Therefore
+\[
+ \psi(\theta)-b\T\theta
+ \ge \min_i\log w_i+\max_i(a_i-b)\T\theta
+ \ge \min_i\log w_i+\rho\norm\theta .
+\]
+The left side is strictly convex and attains its minimum. Its unique
+minimizer gives $\nabla\psi=b$. The inverse function theorem makes this
+mean map a diffeomorphism onto the interior. In smaller affine dimension
+one first removes redundant directions and uses relative interiors.
+
+The same argument on each face describes limiting distributions.
+Here is a direct proof of the support characterization of
+\cite[Proposition 8]{Rauh}. For a nonempty face $G$ of $P$,
+a sequence going to infinity along an exposing normal, starting at
+any fixed parameter, retains just the indices with $a_i\in G$.
+The full face $P$ requires no limit. Conversely, let $p(\theta_n)$
+converge and let $I$ index its positive limits. Fix $j\in I$ and put
+$E=\operatorname{span}\{a_i-a_j:i\in I\}$. For $i\in I$,
+\[
+ (a_i-a_j)\T\theta_n=\log\frac{p_i(\theta_n)w_j}{p_j(\theta_n)w_i}
+\]
+converges. Hence the projections of $\theta_n$ onto $E$ converge.
+For $i\notin I$ the displayed quantity tends to $-\infty$, and
+subtracting the bounded projection onto $E$ leaves that limit unchanged.
+The projection onto $E^\perp$ at any sufficiently large $n$ therefore
+exposes exactly $I$. The limiting projection onto $E$ supplies the
+parameter of the restricted family.
+
+Thus every mean in $P$ has one law in the closure. In the
+log-linear setting the interior likelihood equation is the
+moment-matching statement associated with Birch's theorem
+\cite[Sec.~4]{Birch}. Here we obtained the extension to the closed
+polytope by treating each face, without a lattice assumption. The law is supported on
+all indices of the unique face containing its mean in relative
+interior. The closed model is compact and the mean map continuous,
+so this bijection is a homeomorphism. By Proposition~\ref{support},
+\begin{equation}\label{rankface}
+  \E T\in\relint G\quad\Longrightarrow\quad
+  \rank\Cov(T)=\dim G .
+\end{equation}
+This implication is for the closure of \eqref{finitefamily}. Among
+arbitrary laws on $\{0,1,2\}$ the point mass at $1$ and the uniform
+law have the same mean and different covariance ranks.
+
+In probability coordinates the Bernoulli Fisher line element is
+$dp^2/[p(1-p)]$. Substitution $p=\sin^2 u$ gives distance
+$2\arcsin\sqrt p$ to the endpoint zero in the metric completion.
+The corresponding Gaussian limit in \eqref{hyperbolic} has infinite
+distance. A vanishing covariance determinant alone cannot decide the
+distance to a boundary.
+Appendix~\ref{torapp} explains the same loss of rank in the
+logarithmic coordinates of a toric model. Here we need only the
+statistics on the finite sample space.
+
+\subsection{Changing the points that are averaged}\label{oriented}
+
+Retain the weights and the points $a_i$ in \eqref{finitefamily}, but
+report $g(\theta)=\sum_i p_i(\theta)b_i$ for another list $b_i\in\R^d$.
+By \eqref{master} and \eqref{mixed}, $Dg=\Cov(U,T)$ and
+\begin{equation}\label{signedmap}
+ \det Dg(\theta)=e^{-(d+1)\psi(\theta)}
+ \sum_{|I|=d+1}\Delta_a(I)\Delta_b(I)
+   \biggl(\prod_{i\in I}w_i\biggr)e^{(\sum_{i\in I}a_i)\T\theta}.
+\end{equation}
+For integer $a_i$ the numerator is a Laurent polynomial in
+$e^{\theta_1},\ldots,e^{\theta_d}$. Unlike a boundary rank loss in
+\eqref{rankface}, cancellation here can occur at a finite parameter.
+For example, the cross-covariance numerator in \eqref{curve}
+has a positive zero even though the variance does not.
+
+There is an exact test if we quantify over \emph{all} positive
+weights. It is the normalized interior version of the criterion
+for exponential maps in \cite[Theorem~2]{MHR}, related to the
+compatibility condition for toric patches in \cite{CGS}. The extra
+row of ones accounts for normalization. We give both directions
+to show where the quantifier enters.
+
+\begin{proposition}[Injectivity for all weights]\label{inject}
+The following conditions are equivalent.
+\begin{enumerate}
+\item At least one product $\Delta_a(I)\Delta_b(I)$ is nonzero,
+and all nonzero products have the same sign.
+\item For every choice of positive weights, $Dg$ is nonsingular
+everywhere on $\R^d$.
+\item For every choice of positive weights, $g$ is injective on
+$\R^d$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Equation~\eqref{signedmap} proves nonsingularity. Suppose
+$g(\theta)=g(\theta')$ and write $p=p(\theta)$ and $p'=p(\theta')$.
+Normalization gives $B_+(p-p')=0$. For each $i$ choose $c_i>0$
+such that $p_i-p'_i=c_i(\log p_i-\log p'_i)$, taking $c_i=p_i$
+in case of equality. Then
+\[
+ B_+\diag(c)A_+\T
+ \begin{pmatrix}\psi(\theta')-\psi(\theta)\\\theta-\theta'\end{pmatrix}=0 .
+\]
+By Cauchy--Binet the determinant is a sum of the same signed products
+with positive multipliers $\prod_{i\in I}c_i$. The vector is zero.
+This proves both conclusions under the sign condition.
+
+If that condition fails, there are positive $c_i$ for which
+$B_+\diag(c)A_+\T$ is singular. Indeed if every product vanishes
+any $c$ works. Otherwise choose $c_i=1$ on a set $I$ with positive
+product and $c_i=\varepsilon$ off it. For small $\varepsilon>0$
+the determinant is positive. A negative product gives another
+positive vector with negative determinant. Interpolate between
+the two. Taking weights $c_i$ at $\theta=0$ now violates (2).
+
+Take a nonzero null vector $(s,u\T)\T$ of this singular matrix.
+Its first row implies $u\ne0$, since $\sum c_i>0$. Set
+$x_i=s+a_i\T u$ and $w_i=c_i x_i/(e^{x_i}-1)$, taking $w_i=c_i$
+at zero. All weights are positive and
+\[
+ \sum_i w_i(e^{x_i}-1)\binom{1}{b_i}
+     =\sum_i c_i x_i\binom{1}{b_i}=0.
+\]
+The first coordinate equates the two total masses and the others
+equate the unnormalized sums of values. Normalization cancels
+$e^s$, giving $g(u)=g(0)$ and violating (3).
+\end{proof}
+
+The proof uses a sign condition valid for every positive diagonal
+matrix. Checking only a single Jacobian would not justify the global
+conclusion. One must also distinguish the interior from a closed patch,
+as stressed by Sottile and Zhu \cite{SZ}. Take the four vertices
+$(i,j)$ of the unit square, unit weights, and $b_{ij}=(ij,j)\T$.
+Two oriented products are positive and two vanish. Writing $x,y$
+for the marginal success probabilities, the output is $(xy,y)\T$.
+Division by $y$ recovers $x$ in the interior. On the closed square
+the whole edge $y=0$ collapses to a single point.
+
+For fixed weights the sign test can be stronger than necessary.
+Take $a=(0,1,2,3)$, $b=(0,2,1,3)$ and all weights one. The pair
+with $a$-values $1,2$ contributes negatively. With $t=e^\theta$,
+the numerator in \eqref{signedmap} is nevertheless
+$2t+2t^2+8t^3+2t^4+2t^5$, strictly positive for every $t>0$.
+The map is injective. The sign reversal in \eqref{curve} yields a
+fold for another choice of points.
+
+\section{What an attention output can detect}\label{attn}
+
+\subsection{From logits to a distribution over positions}
+
+For $p=\softmax(z)$, $p_i=e^{z_i}/\sum_j e^{z_j}$, let $e_Y$ denote
+the one-hot vector of an outcome drawn from $p$. Differentiation gives
+\begin{equation}\label{soft}
+ \E e_Y=p,\qquad D_z p=C_p=\diag(p)-pp\T=\Cov(e_Y).
+\end{equation}
+The gradient of $-\log p_y$ is $p-e_y$ and its Hessian is $C_p$.
+The score is $e_Y-p$, so $C_p$ is also the Fisher matrix in logit
+coordinates. Since $u\T C_p u=\Var(u_Y)$, the kernel for positive
+$p$ consists of constant vectors. Fixing one logit or restricting
+to $\one^\perp$ removes this redundancy.
+
+For one scaled dot-product attention head \cite{Attention}, fix the
+allowed positions, keys $k_i\in\R^d$ and values $v_i\in\R^m$.
+Vary only the query $q\in\R^d$. On the allowed positions put
+\begin{equation}\label{att}
+ \alpha_i(q)=\frac{\exp(q\T k_i/\sqrt d)}
+                  {\sum_j\exp(q\T k_j/\sqrt d)},\qquad
+ o(q)=\sum_i\alpha_i(q)v_i .
+\end{equation}
+This is a finite exponential family with statistic $K/\sqrt d$,
+where $K(i)=k_i$ and $V(i)=v_i$ \cite{Shim}. Real keys suffice.
+A lattice assumption is needed only for a monomial interpretation.
+With $\psi$ the log denominator in \eqref{att}, \eqref{master} gives
+\begin{equation}\label{attJ}
+ \nabla_q\psi=\frac{\E K}{\sqrt d},\quad
+ F_q=\frac{\Cov(K)}{d},\quad
+ J_q=D_q o=\frac{\Cov(V,K)}{\sqrt d}.
+\end{equation}
+All expectations here use $\alpha(q)$. In particular $F_q$ concerns
+the law of a sampled position. The head itself returns a deterministic
+vector. Calling $F_q$ the Fisher matrix of that vector would change
+the statistical experiment.
+
+Suppose a sensor reports $Y=o(q)+\tau\epsilon$,
+with $\epsilon\sim\N(0,I_m)$ and known $\tau>0$. Its score is
+$J_q\T(Y-o(q))/\tau^2$, so that its Fisher matrix is
+$J_q\T J_q/\tau^2$. Varying $\tau$ can put this directional
+information above or below that of a sampled position whenever
+$J_q u\ne0$. A noisy reading of the mean and a sampled value have distinct laws.
+
+For a query direction $u$ and any output functional $b$,
+\begin{equation}\label{attb}
+       |b\T J_q u|^2\le\Var(b\T V)\,u\T F_q u.
+\end{equation}
+Equality for positive variances means the centered scalar projections
+of the values and keys are proportional. This is Cauchy--Schwarz.
+In particular $\ker F_q\subseteq\ker J_q$. For $m=d$, the mixed
+determinant formula applies with $a_i=k_i/\sqrt d$ and $b_i=v_i$.
+The sign criterion of Proposition~\ref{inject} makes the output
+injective in $q$ under its hypotheses.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+\foreach \s in {0,5.85}{
+ \begin{scope}[shift={(\s,0)}]
+ \draw[navy,-{Stealth}] (0,0)--(4.8,0)node[right]{$\theta$};
+ \draw[navy,-{Stealth}] (2.25,0)--(2.25,3.36);
+ \foreach \x in {-4,0,4}{\node[below] at ({2.25+.55*\x},0){$\x$};}
+ \end{scope}}
+\foreach \y in {1,2}{
+ \draw[gray!55,densely dotted](0,{1.48*\y})--(4.5,{1.48*\y});
+ \node[left]at(0,{1.48*\y}){$\y$};}
+\draw[pine,very thick,domain=-4:4,samples=105] plot
+ ({2.25+.55*\x},{1.48*(exp(\x)+2*exp(2*\x))/(1+exp(\x)+exp(2*\x))});
+\draw[rust,thick,dashed,domain=-4:4,samples=105] plot
+ ({2.25+.55*\x},{1.48/(1+exp(\x)+exp(-\x))});
+\node[pine] at (3.68,2.20){$\E X$};
+\node[rust] at (3.50,.65){$\E V$};
+\node at (2.25,-.76){(a) Two means};
+\begin{scope}[shift={(5.85,0)}]
+\foreach \y/\l in {1/1,.5/{1/2}}{
+ \draw[gray!55,densely dotted](0,{2.96*\y})--(4.5,{2.96*\y});
+ \node[left]at(0,{2.96*\y}){$\l$};}
+\draw[pine,very thick,domain=-4:4,samples=121] plot
+ ({2.25+.55*\x},{2.96*(exp(\x)+exp(-\x)+4)/(1+exp(\x)+exp(-\x))^2});
+\draw[rust,thick,dashed,domain=-4:4,samples=121] plot
+ ({2.25+.55*\x},{2.96*(exp(\x)-exp(-\x))^2/((exp(\x)+exp(-\x))*(4+exp(\x)+exp(-\x)))});
+\node[pine] at (1.67,2.24){$F$};
+\node[rust] at (3.98,1.75){$\rho^2$};
+\node at (2.25,-.76){(b) Information and fraction};
+\end{scope}
+\end{tikzpicture}
+\caption{Three fixed positions with keys $0,1,2$. The middle probability
+has a horizontal tangent at zero. The fraction of the score variance
+it explains is smallest there, where the Fisher information is largest.}
+\label{sensfig}
+\end{figure}
+
+\subsection{A diagnostic for a fixed head}
+
+Hold all other query directions fixed, as in the path comparison
+in Section~\ref{nuisance}. For $u\T F_q u>0$ define
+\begin{equation}\label{ratio}
+ \rho^2(u)=
+ \frac{u\T J_q\T C_V\pinv J_q u}{u\T F_q u},\qquad C_V=\Cov(V).
+\end{equation}
+It lies in $[0,1]$. By \eqref{maximum}, it is the maximum squared
+correlation between $u\T K$ and a linear combination of values, with
+zero assigned to a constant value vector. In particular this number
+does not change if a value coordinate is rescaled by a nonzero factor.
+It measures linear predictability of a centered score at a fixed query.
+For a sampled value, Theorem~\ref{projection} permits
+an extra nonlinear contribution. For the noisy sensor above the
+answer depends on $\tau$.
+
+Figure~\ref{sensfig} returns to the example $q=\theta$, $k_j=j$, $v_j=\one_{\{j=1\}}$. The formulas
+in \eqref{curve} give
+\begin{equation}\label{rho}
+ \rho^2(\theta)=
+ \frac{(1-t^2)^2}{(1+t^2)(1+4t+t^2)},\qquad t=e^\theta .
+\end{equation}
+At zero the scalar derivative of the output vanishes even though
+$F_0=2/3$. At $\log 2$, the explained fraction is $9/65$. As
+$|\theta|\to\infty$ the fraction tends to one while $F_\theta$ tends
+to zero. A large fraction can describe a very small change.
+
+Identifiability of unrestricted attention weights given their output
+is a related problem \cite{Brunner}. A nonzero null space for the
+value map on the simplex does not imply that two allowed queries
+produce the same output. For example, averaging $v_j=j$ at the three
+positions in \eqref{dial} is injective in $\theta$ because the
+derivative is strictly positive. Arbitrary distributions on those
+positions can share the same mean. If the input of a self-attention
+layer changes, its keys and values can change too. Equation~\eqref{attJ}
+is only the partial derivative with respect to the query.
+For full self-attention see \cite{Castin}. Appendix~\ref{practice}
+computes the fraction near a rank change.
+
+\section{What to record}\label{conclusion}
+
+The investigator in Section~\ref{intro} can record one bit for the
+middle position or one number for the position itself. Only the
+second option retains the endpoint contrast. Table~\ref{map} compares
+that choice with cases where a new function of the same reading
+suffices.
+
+\begin{table}[!htb]
+\caption{What can be recovered from the recorded measurement?
+The gains refer to one observation at the stated parameter.}
+\label{map}\centering\small
+\begin{tabularx}{\linewidth}{@{}LLL@{}}
+\toprule
+Measurement & Proposed addition & Effect on information\\
+\midrule
+Middle indicator at zero & Any recoding & $F_V=0$ persists\\[2pt]
+Pooled four-point reading at zero & Its square & Gains $1/22$, leaves $1/2$ lost\\[2pt]
+Ticket in Example~\ref{twolaws} & Odd-bag indicator & Recovers $F_U$, leaving $F-F_U$ lost\\[2pt]
+Offset model in Section~\ref{nuisance} & A calibration reading & Adjusted information rises from $0$ to $1/2$\\[2pt]
+Student location, $\nu=5$ & Squared reading & Zero gain by symmetry\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For a specified extra feature, use the residual in \eqref{increment}
+to check whether the feature adds anything. If the target is one
+component of an unknown vector, apply \eqref{partial} before and after
+the change. Check that the required moments exist. Finally report
+the denominator of any efficiency ratio. In both \eqref{weakmix}
+and \eqref{rho}, the fraction retained tends to one while the
+information tends to zero.
+
+These are population comparisons. A pilot study can supply an
+estimate of $C$, but a sample at one unknown parameter value cannot
+by itself reveal how the feature means change under perturbations.
+One needs a model for $J$, calibration data at nearby settings or
+an equivalent source of information. Example~\ref{twolaws} gives a sharper warning. Even at a
+known reference point, the complete baseline law of the tickets
+together with all the specified moment curves can fail to identify
+the score of the ticket law. Replication at that point cannot
+resolve the ambiguity.
+
+If features are selected using the estimation sample, the fixed-feature calculation
+in Section~\ref{gmm} needs further justification.
+
+One option is to choose a finite list on a separate pilot sample
+and condition on that list for the main study. This still leaves a
+question for design. Should the next unit of a measurement budget
+fund more tickets or more calibration?
+Equation~\eqref{calibticket} gives an answer when the two samples
+are independent. With $N$ tickets of information $h>0$ and $L$
+calibrations of information $c>0$, the inverse adjusted information
+is $1/(Nh)+1/(Lc)$. With equal unit costs and fixed $N+L$,
+differentiation gives the continuous optimum $N/L=\sqrt{c/h}$.
+For $h=1/4$ and $c=1$ this allocates two tickets per calibration.
+If the recorded features have $h=0$, no allocation can restore the
+missing direction.
+
+\clearpage
+\appendix
+\section{Which moment equations survive projective closure?}\label{algapp}
+
+This appendix explains what happens to the restrictions in
+Sections~\ref{feasible} and \ref{mixtures} when we keep only
+polynomial equalities. All closures here are Zariski closures,
+the smallest sets cut out by polynomials containing the indicated
+points. Projective equations are homogeneous.
+
+\subsection{Rank constraints for second moments}
+
+Identify proportional nonzero complex symmetric matrices.
+Their projective space is $\PP^N$ with $N=\binom{n+2}{2}-1$.
+The feasible real set contains an open subset of the chart
+$H_{00}=1$. A polynomial vanishing there vanishes identically
+on the chart, so the projective closure is all of $\PP^N$.
+
+The quadratic Veronese variety $V_2$ is the image of $[u]\mapsto[uu\T]$
+from $\PP^n$. In our convention the $r$th secant variety
+$\sigma_r(V_2)$ is the closure of the union of spans of $r$ points.
+In particular $\sigma_1(V_2)=V_2$. For $1\le r\le n+1$,
+\begin{equation}\label{secants}
+ \sigma_r(V_2)=\{[H]:\rank H\le r\},\qquad
+ \dim\sigma_r(V_2)=r(2n+3-r)/2-1.
+\end{equation}
+Over $\C$ any symmetric matrix of rank $r$ is a sum of $r$ symmetric
+rank-one matrices by congruence. Choosing its image costs $r(n+1-r)$
+parameters, and the symmetric tensor on that image costs $r(r+1)/2$.
+Projectivization subtracts one. The stronger ideal statement, that
+the minors of size $r+1$ generate the homogeneous prime ideal, is
+classical \cite{LO}.
+
+On the normalized chart the minors $H_{00}H_{ij}-H_{0i}H_{0j}$ are
+the covariances. Their simultaneous vanishing picks out point masses
+among probability laws. The rank-$k$ covariance stratum has projective closure $\sigma_{k+1}(V_2)$. To see density,
+parametrize $Q=\mu\mu\T+DD\T$ with $D$ an $n\times k$ matrix. Real
+parameters with $D$ of full column rank are Zariski dense, and the
+complex parameters cover the rank bound on this chart. The chart is
+dense in the secant variety, which is irreducible as the closure of a
+polynomial parametrization by sums of symmetric rank-one matrices.
+
+A vanishing minor tests an equation. Defining a distance to $V_2$
+would require a metric and minimization over the variety.
+
+\subsection{Equations for a single Gaussian}
+
+In the coordinates of Section~\ref{mixtures} the complex affine
+Gaussian surface for four moments is the plane
+$(\kappa_1,\kappa_2,\kappa_3,\kappa_4)=(\mu,v,0,0)$.
+The triangular change of variables gives the defining ideal
+$(\kappa_3,\kappa_4)$ and coordinate ring $\C[\mu,v]$.
+Write $\G_{1,d}$ for the projective Zariski closure of
+$[1:m_1:\cdots:m_d]$ for the Gaussian family. Homogenizing the two
+cumulant equations separately using $m_0$ produces equations that
+vanish on the plane $m_0=m_1=0$. Evaluating the following matrix at
+$[0:0:1:0:0]$ on that plane gives rank three.
+\begin{equation}\label{B4}
+ B_4(m)=
+ \begin{pmatrix}
+ 0&m_0&2m_1&3m_2\\
+ m_0&m_1&m_2&m_3\\
+ m_1&m_2&m_3&m_4
+ \end{pmatrix}.
+\end{equation}
+To see why this excludes the point, differentiate the Gaussian
+generating function. The identities $m_1=\mu m_0$ and
+$m_{j+1}=\mu m_j+jv m_{j-1}$ for $j\ge1$ give
+$(v,\mu,-1)B_4=0$ throughout the affine model. The maximal minors vanish on its closure. The result that these
+four cubics minimally generate the homogeneous prime ideal requires
+more than this recurrence \cite[Proposition 2]{AFS}. Equivalently,
+one may saturate the ideal of the two homogenized equations by $m_0$,
+that is, include any polynomial some power of $m_0$ takes into the ideal.
+The locus $v=0$ has parametrization $[1:\mu:\mu^2:\mu^3:\mu^4]$.
+Its closure is the rational normal curve of degree four.
+
+\subsection{Counting mixtures and counting intersections}
+
+Mixture moments are convex combinations of component moments.
+Admissible real parameters and weights contain a relatively
+open real set and are Zariski dense in the complex parameter space
+with weights summing to one. For fixed component points in the
+normalized chart, complex weights summing to one fill the affine
+part of their span. For a homogeneous polynomial vanishing on these combinations, substitute
+the weighted sum and clear the powers of the normalizing coordinate.
+The identity extends by density to the affine cones over the
+component varieties and to arbitrary coefficients by homogeneity. Hence
+the closure is $\sigma_k(\G_{1,d})$, of dimension $\min(3k-1,d)$
+by \cite[Theorem 1]{ARS}.
+
+For two components the five-moment image is dense in $\PP^5$.
+At order six its closure is a hypersurface of degree $39$
+\cite[Theorem 1]{AFS}. This counts moment vectors on a general
+projective line, with multiplicity. Table~\ref{degrees} counts
+parameter vectors over one generic moment vector instead.
+
+\section{A toric interpretation of the Fisher metric}\label{torapp}
+
+Assume the integer points $a_i$ in \eqref{finitefamily} affinely
+span $\R^d$. Take unit weights and $z\in(\C^*)^d$. The monomial
+map $z\mapsto[z^{a_1}:\cdots:z^{a_s}]$ has a projective toric
+closure $X_A$, using a convention that allows nonnormal varieties.
+Its kernel as a map of tori is trivial precisely when the lattice
+generated by $a_i-a_1$ equals $\Z^d$. This follows by taking ratios
+and using the character lattice, or by integer diagonal reduction.
+For $A=\{0,2\}$, $\theta$ is identifiable whereas $z$ and $-z$ have
+the same image.
+
+For homogeneous coordinates $Z$ consider the following maps, with
+the first restricted to nonnegative real representatives and the
+second defined on all projective points,
+\[
+ \alpha([Z])=\frac{\sum Z_i a_i}{\sum Z_i},\qquad
+ \mu_A([Z])=\frac{\sum |Z_i|^2a_i}{\sum |Z_i|^2}.
+\]
+The first is the algebraic moment map in the convention of
+\cite[Theorem 8.5]{Sottile}. The second is the symplectic moment map
+with a choice of scale and origin. On the nonnegative toric part,
+defined by closing the positive real orbit, both are homeomorphisms
+onto $P$. Indeed coordinatewise squaring is a homeomorphism there
+and the second map is the first composed with squaring. The two
+descriptions correspond to probabilities and square-root amplitudes.
+
+With $Z_i=z^{a_i}$ and $|z_j|=e^{\theta_j/2}$ the probabilities
+in \eqref{finitefamily} equal $|Z_i|^2/\sum_k|Z_k|^2$, so $\mu_A$
+is the mean of $T$. In local logarithmic coordinates $\zeta_j=\log z_j=\theta_j/2+i\phi_j$
+the pulled-back Fubini--Study potential is
+$K=\log\sum |z^{a_i}|^2=\psi(\zeta+\bar\zeta)$. Thus
+\begin{equation}\label{fs}
+ h_{j\bar k}=\partial_{\zeta_j}\partial_{\bar\zeta_k}K
+       =\partial_{\theta_j}\partial_{\theta_k}\psi=F_{jk}.
+\end{equation}
+Under the convention $ds^2_{\rm FS}=\sum h_{j\bar k}\,d\zeta_j
+d\bar\zeta_k$, fixed phases give $ds^2_{\rm FS}=d\theta\T Fd\theta/4$.
+We work on the smooth locus. For the simplex construction see
+\cite[Proposition 7.2]{Molitor}.
+
+For $A=\{0,1\}$ the variety is $\PP^1$ and $p=|z|^2/(1+|z|^2)$.
+As $z\to0$, $h_{z\bar z}=(1+|z|^2)^{-2}$ tends to one while
+$h_{\zeta\bar\zeta}=p(1-p)$ tends to zero. The vector field
+$\partial_\zeta=z\partial_z$ vanishes there. The loss of an orbit direction in \eqref{rankface} is
+compatible with a smooth ambient metric.
+
+\section{A four-position attention calculation}\label{practice}
+
+Consider one head with fixed keys $e_1,-e_1,e_2,-e_2$ in that order,
+where $e_j$ are the coordinate unit vectors of $\R^2$. Use the value
+$V=(K_1,K_2^2)\T$. The two vertical positions now report the same
+value. Evaluate \eqref{attJ} at $q=\sqrt2(0,r)\T$, differentiating
+in both query coordinates before making this substitution. The
+probabilities are proportional to $(1,1,e^r,e^{-r})$.
+
+\subsection{Where the lost information goes}
+
+Put $h=\PP(K_2\ne0)$ and $\delta=\E K_2$. Conditional on observing
+a vertical value, the mean of $K_2$ is $\delta/h=\tanh r$. The
+conditional score in direction $e_2$ is consequently
+\[
+ \E[S_2\mid V]=\frac{\delta}{\sqrt2\,h}(V_2-h).
+\]
+This expression is linear in the centered features. The first score is $V_1/\sqrt2$, so $M=F_V$
+in both directions and every linear combination. Directly,
+\begin{align*}
+ 2F_q&=\diag(1-h,h-\delta^2),\qquad C_V=\diag(1-h,h(1-h)),\\
+ \sqrt2 J_q&=\diag(1-h,\delta(1-h)),\qquad
+ \rho^2(e_2)=\frac{\delta^2(1-h)}{h(h-\delta^2)} .
+\end{align*}
+The fraction $\rho^2(e_1)$ is one. Table~\ref{headtable}
+shows how the second changes with the query.
+
+\begin{table}[htb]
+\caption{Information per draw from the four-position law in direction
+$e_2$. The last column measures loss from merging the two vertical
+positions.}\label{headtable}
+\centering
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$r$ & $(h,\delta)$ & $F_{q,22}$ & $M_{22}=(F_V)_{22}$ & $\rho^2(e_2)$ & $F_{q,22}-M_{22}$\\
+\midrule
+$0$ & $(1/2,0)$ & $1/4$ & $0$ & $0$ & $1/4$\\
+$\log 2$ & $(5/9,1/3)$ & $2/9$ & $2/45$ & $1/5$ & $8/45$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At zero the derivative in direction $e_2$ vanishes. At $\log 2$
+it is nonzero, although the reported mean is still the same at $r$
+and $-r$. No further function of $V$ improves the linear information.
+An extra value coordinate $\varepsilon K_2$ with any
+$\varepsilon\ne0$ recovers the missing direction exactly by
+Corollary~\ref{gain}. Its residual variance is
+$\varepsilon^2(h-\delta^2/h)$, which can be arbitrarily small.
+
+\subsection{Computing the fraction}
+
+A stable way to compute \eqref{ratio} is to form a matrix with rows
+$\sqrt{\alpha_i}(v_i-\E V)\T$ and a vector with entries
+$\sqrt{\alpha_i}\,u\T(k_i-\E K)$. Divide the squared norm of the
+vector's projection on the column space by its squared norm. A
+rank-revealing factorization avoids explicit inversion of $C_V$.
+One must report the tolerance when nearly dependent columns occur.
+
+For the augmented example, process the columns in the order
+$K_1,K_2^2,\varepsilon K_2$. Use two passes of modified Gram--Schmidt
+on each column and discard residuals whose norms are at
+most $10^{-10}$ times the largest original column norm. At $r=0$
+and $\varepsilon=10^{-12}$ the third column is then dropped and the
+computed fraction for $e_2$ is zero. With a relative threshold of $10^{-14}$ it is
+retained and the fraction is one. These choices illustrate the effect
+of a numerical convention. Neither is a universal threshold.
+In an empirical report the feature units, threshold, retained rank,
+query, mask and directional denominator are needed to interpret
+the result. All probabilities and projections here concern one
+frozen head. Replacing attention weights with a stochastic sampler
+or changing a trained architecture would require a separate evaluation.
+
+\section*{Supplementary material}
+Run \texttt{python3 -B verify.py} with Python 3.9 or later.
+The script checks score decompositions, ticket laws, nuisance
+adjustment, determinant identities, mixture integrals and attention calculations using the standard
+library. No external data or model weights are required.
+
+\section*{Statement on the Use of Artificial Intelligence}
+All intellectual content, arguments, and original prose in this manuscript were independently authored in Emacs Org-mode. Artificial intelligence (ChatGPT-6.3) was utilised exclusively as a technical aid to convert the Org-mode draft into LaTeX format and assist with typesetting. The author carefully inspected the generated \LaTeX source to ensure complete fidelity to the original draft and retain(s) sole responsibility for any remaining errors.
+
+\begingroup
+\raggedbottom
+\small
+\begin{thebibliography}{99}
+\interlinepenalty=10000
+\bibitem{Alsing}
+J. Alsing and B. Wandelt (2018). Generalized massive optimal data compression.
+\doilink{10.1093/mnrasl/sly029}{\textit{Mon. Not. R. Astron. Soc. Lett.} \textbf{476}, L60--L64}. \arxlink{1712.00012}.
+
+\bibitem{AW}
+J. Alsing and B. Wandelt (2019). Nuisance hardened data compression
+for fast likelihood-free inference.
+\doilink{10.1093/mnras/stz1900}{\textit{Mon. Not. R. Astron. Soc.}
+\textbf{488}, 5093--5103}. \arxlink{1903.01473}.
+
+\bibitem{AN}
+S.-I. Amari and H. Nagaoka (2000).
+\textit{Methods of Information Geometry}. Translations of Mathematical Monographs 191,
+American Mathematical Society and Oxford University Press.
+
+\bibitem{AFS}
+C. Am\'endola, J.-C. Faug\`ere and B. Sturmfels (2016).
+Moment varieties of Gaussian mixtures. \doilink{10.18409/jas.v7i1.42}{\textit{J. Algebraic Stat.} \textbf{7}, 14--28}.
+\arxlink{1510.04654}.
+
+\bibitem{Birch}
+C. Am\'endola, K. Kohn, P. Reichenbach and A. Seigal (2021).
+Toric invariant theory for maximum likelihood estimation in log-linear models.
+\doilink{10.2140/astat.2021.12.187}{\textit{Algebraic Statistics} \textbf{12}, 187--211}. \arxlink{2012.07793}.
+
+\bibitem{ARS}
+C. Am\'endola, K. Ranestad and B. Sturmfels (2018).
+Algebraic identifiability of Gaussian mixtures.
+\doilink{10.1093/imrn/rnx090}{\textit{Int. Math. Res. Not.} \textbf{2018}, 6556--6580}. \arxlink{1612.01129}.
+
+\bibitem{BBE}
+A. Balanov, T. Bendory and D. Edidin (2026).
+The generalized method of moments is (almost) statistically efficient in low-SNR Gaussian latent-variable models. Preprint, \arxlink{2605.30095v2}.
+
+\bibitem{BHO}
+L. P. Barnes, Y. Han and A. \"Ozg\"ur (2018).
+A geometric characterization of Fisher information from quantized
+samples with applications to distributed statistical estimation.
+In \doilink{10.1109/ALLERTON.2018.8635899}{\textit{56th Annual Allerton Conference on Communication, Control, and Computing}}, 16--23.
+\href{https://web.stanford.edu/~aozgur/FisherAllerton.pdf}{Author version}.
+
+\bibitem{BQSW}
+T. Breusch, H. Qian, P. Schmidt and D. Wyhowski (1999).
+Redundancy of moment conditions.
+\doilink{10.1016/S0304-4076(98)00050-5}{\textit{J. Econometrics} \textbf{91}, 89--111}.
+
+\bibitem{Brunner}
+G. Brunner, Y. Liu, D. Pascual, O. Richter, M. Ciaramita and R. Wattenhofer (2020).
+On identifiability in transformers. \href{https://openreview.net/forum?id=BJg1f6EFDB}{ICLR}. \arxlink{1908.04211}.
+
+\bibitem{CF}
+M. Carrasco and J.-P. Florens (2014). On the asymptotic efficiency
+of GMM. \doilink{10.1017/S0266466613000340}{\textit{Econometric Theory}
+\textbf{30}, 372--406}.
+
+\bibitem{Carron}
+J. Carron (2011). On the incompleteness of the moment and correlation function hierarchy as probes of the lognormal field.
+\doilink{10.1088/0004-637X/738/1/86}{\textit{Astrophys. J.} \textbf{738}, 86}.
+
+\bibitem{CN}
+J. Carron and M. C. Neyrinck (2012).
+On the inadequacy of $N$-point correlation functions to describe nonlinear
+cosmological fields: explicit examples and connection to simulations.
+\doilink{10.1088/0004-637X/750/1/28}{\textit{Astrophys. J.} \textbf{750}, 28}.
+\arxlink{1201.1444}.
+
+\bibitem{Castin}
+V. Castin, P. Ablin and G. Peyr\'e (2024). How smooth is attention?
+\href{https://proceedings.mlr.press/v235/castin24a.html}{\textit{Proc. 41st Int. Conf. Mach. Learn.}, PMLR \textbf{235}, 5817--5840}.
+
+\bibitem{CGS}
+G. Craciun, L. D. Garc\'ia-Puente and F. Sottile (2010).
+Some geometrical aspects of control points for toric patches.
+In \doilink{10.1007/978-3-642-11620-9_9}{\textit{Mathematical Methods for Curves and Surfaces}}, LNCS \textbf{5862}, 111--135. \arxlink{0812.1275}.
+
+\bibitem{FJ}
+R. M. Fewster and P. E. Jupp (2013).
+Information on parameters of interest decreases under transformations.
+\doilink{10.1016/j.jmva.2013.05.010}{\textit{J. Multivariate Anal.} \textbf{120}, 34--39}.
+\href{https://www.stat.auckland.ac.nz/~fewster/Fewster_Jupp_Infgain.pdf}{Author version}.
+
+\bibitem{Hansen}
+L. P. Hansen (1982).
+Large sample properties of generalized method of moments estimators.
+\href{https://larspeterhansen.org/lph_research/large-sample-properties-of-generalized-method-of-moments-estimators/}{\textit{Econometrica} \textbf{50}, 1029--1054}.
+
+\bibitem{Heyde}
+C. C. Heyde (1963). On a property of the lognormal distribution.
+\doilink{10.1111/j.2517-6161.1963.tb00521.x}{\textit{J. Roy. Statist. Soc. Ser. B} \textbf{25}, 392--393}.
+
+\bibitem{Jarrett}
+R. G. Jarrett (1984). Bounds and expansions for Fisher information when the moments are known.
+\doilink{10.1093/biomet/71.1.101}{\textit{Biometrika} \textbf{71}, 101--113}.
+
+\bibitem{KR}
+A. Kagan and C. R. Rao (2003).
+Some properties and applications of the efficient Fisher score.
+\doilink{10.1016/S0378-3758(02)00351-8}{\textit{J. Statist. Plann. Inference} \textbf{116}, 343--352}.
+
+\bibitem{LO}
+J. M. Landsberg and G. Ottaviani (2013).
+Equations for secant varieties of Veronese and other varieties.
+\doilink{10.1007/s10231-011-0238-6}{\textit{Ann. Mat. Pura Appl.} \textbf{192}, 569--606}. \arxlink{1111.4567}.
+
+\bibitem{Laz}
+D. Lazard (2004). Injectivity of real rational mappings: the case of a
+mixture of two Gaussian laws.
+\doilink{10.1016/j.matcom.2004.05.009}{\textit{Math. Comput. Simulation} \textbf{67}, 67--84}.
+
+\bibitem{LAR}
+J. Lindberg, C. Am\'endola and J. I. Rodriguez (2025). Estimating Gaussian mixtures using sparse polynomial moment systems.
+\doilink{10.1137/23M1610082}{\textit{SIAM J. Math. Data Sci.} \textbf{7}, 224--252}. \arxlink{2106.15675v3}.
+
+\bibitem{Ly}
+A. Ly, M. Marsman, J. Verhagen, R. P. P. P. Grasman and E.-J. Wagenmakers (2017).
+A tutorial on Fisher information.
+\doilink{10.1016/j.jmp.2017.05.006}{\textit{J. Math. Psychol.} \textbf{80}, 40--55}.
+
+\bibitem{Molitor}
+M. Molitor (2013). Exponential families, K\"ahler geometry and quantum mechanics.
+\doilink{10.1016/j.geomphys.2013.03.015}{\textit{J. Geom. Phys.} \textbf{70}, 54--80}. \arxlink{1203.2056}.
+
+\bibitem{MHR}
+S. M\"uller, J. Hofbauer and G. Regensburger (2019). On the bijectivity of families of exponential/generalized polynomial maps.
+\doilink{10.1137/18M1178153}{\textit{SIAM J. Appl. Algebra Geom.} \textbf{3}, 412--438}. \arxlink{1804.01851}.
+
+\bibitem{NEW}
+B. Nan, M. J. Emond and J. A. Wellner (2004).
+Information bounds for Cox regression models with missing data.
+\doilink{10.1214/009053604000000157}{\textit{Ann. Statist.} \textbf{32}, 723--753}.
+\href{https://faculty.washington.edu/jonw/JAW-papers/jaw-NanEmond-04AS.pdf}{Author copy}.
+
+\bibitem{Nielsen}
+F. Nielsen (2020). An elementary introduction to information geometry.
+\doilink{10.3390/e22101100}{\textit{Entropy} \textbf{22}, 1100}.
+
+\bibitem{Normal}
+F. Nielsen (2023, revised 2024). Fisher--Rao distance and pullback SPD cone distances between multivariate normal distributions. \arxlink{2307.10644v3}.
+
+\bibitem{Pearson}
+K. Pearson (1894). III. Contributions to the mathematical theory of evolution. \doilink{10.1098/rsta.1894.0003}{\textit{Philos. Trans. Roy. Soc. London A} \textbf{185}, 71--110}.
+
+\bibitem{Pollard}
+D. Pollard (2013). A note on insufficiency and the preservation of Fisher information.
+In \textit{From Probability to Statistics and Back: High-Dimensional Models and Processes}.
+\doilink{10.1214/12-IMSCOLL919}{\textit{IMS Collections} \textbf{9}, 266--275}. \arxlink{1107.3797v2}.
+
+\bibitem{PWZ}
+L. Pronzato, H. P. Wynn and A. Zhigljavsky (2019).
+Bregman divergences based on optimal design criteria and simplicial measures of dispersion.
+\doilink{10.1007/s00362-018-01082-8}{\textit{Statist. Papers} \textbf{60}, 545--564}. \arxlink{1809.01455}.
+
+\bibitem{Rauh}
+J. Rauh, T. Kahle and N. Ay (2011).
+Support sets in exponential families and oriented matroid theory.
+\doilink{10.1016/j.ijar.2011.01.013}{\textit{Int. J. Approx. Reason.} \textbf{52}, 613--626}. \arxlink{0906.5462}.
+
+\bibitem{Shim}
+A. Shim (2022). A probabilistic interpretation of transformers. Preprint,
+\arxlink{2205.01080}.
+
+\bibitem{SM}
+C. G. Small and D. L. McLeish (1991).
+Geometrical aspects of efficiency criteria for spaces of estimating functions.
+In \doilink{10.1093/oso/9780198522287.003.0020}{\textit{Estimating Functions}} (V. P. Godambe, ed.), 267--276. Oxford University Press.
+
+\bibitem{Sottile}
+F. Sottile (2003). Toric ideals, real toric varieties, and the algebraic moment map.
+\href{https://franksottile.github.io/research/pdf/vilnius.pdf}{Topics in Algebraic Geometry and Geometric Modeling}, Contemporary Mathematics 334, 225--240.
+\arxlink{math/0212044v3}.
+
+\bibitem{SZ}
+F. Sottile and C. Zhu (2011). Injectivity of 2D toric B\'ezier patches.
+Extended abstract, \arxlink{1106.2877}.
+
+\bibitem{Stein}
+M. Stein, A. Mezghani and J. A. Nossek (2014).
+A lower bound for the Fisher information measure.
+\doilink{10.1109/LSP.2014.2316008}{\textit{IEEE Signal Process. Lett.} \textbf{21}, 796--799}. \arxlink{1306.2607}.
+
+\bibitem{vdV}
+A. W. van der Vaart (1998). Semiparametric models.
+In \doilink{10.1017/CBO9780511802256.026}{\textit{Asymptotic Statistics}},
+Chapter 25, 358--432. Cambridge University Press.
+
+\bibitem{Attention}
+A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez,
+\L. Kaiser and I. Polosukhin (2017). Attention is all you need.
+\href{https://proceedings.neurips.cc/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html}{\textit{Adv. Neural Inf. Process. Syst.} \textbf{30}}. \arxlink{1706.03762}.
+
+\bibitem{WY}
+Y. Wu and P. Yang (2020). Polynomial methods in statistical inference:
+theory and practice.
+\doilink{10.1561/0100000095}{\textit{Found. Trends Commun. Inf. Theory} \textbf{17}(4), 402--585}. \arxlink{2104.07317v2}.
+
+\bibitem{ZS}
+D. Zachariah and P. Stoica (2016).
+Pearson information-based lower bound on Fisher information.
+Preprint, \arxlink{1611.07712}.
+\end{thebibliography}
+\endgroup
+\end{document}

@@ -1,0 +1,30 @@
+PASS  Three-point model, conic, recovered probabilities and score projection
+PASS  Generalized variance, including a collinear support
+PASS  Gaussian cumulants, projective minors, Fisher determinant and counterexample
+PASS  Two-dimensional attention against central differences
+PASS  Categorical Fisher, KL expansion, projection and fold
+PASS  Both information gaps and invertible recoding
+PASS  Signed mixed minors and the curves in Figure 2
+PASS  Lognormal perturbation and metric in two coordinate systems
+PASS  Residual gain, sample count information and mixed orientations
+PASS  Identical moment curves and opposite information losses
+PASS  Optimal GMM, signed products and collapsed boundary
+PASS  Student location from direct integration
+  a= 0.001  M2=0.000002000  F=0.000002000  ratio=1.000000000
+  a= 0.100  M2=0.019607843  F=0.019610309  ratio=0.999874269
+  a= 0.500  M2=0.333333333  F=0.343263953  ratio=0.971070019
+  a= 1.000  M2=0.666666667  F=0.733911672  ratio=0.908374525
+  a= 2.000  M2=0.888888889  F=0.978344518  ratio=0.908564287
+  a= 4.000  M2=0.969696970  F=0.999988136  ratio=0.969708475
+  a=10.000  M2=0.995024876  F=1.000000000  ratio=0.995024876
+PASS  Mixture moments, full score and limiting efficiency
+  r=0.000000  tol=1e-10  rank=2  rho^2=0.000000
+  r=0.000000  tol=1e-14  rank=3  rho^2=1.000000
+  r=0.693147  tol=1e-10  rank=2  rho^2=0.200000
+  r=0.693147  tol=1e-14  rank=3  rho^2=1.000000
+PASS  Four-position head, conditional score and threshold dependence
+PASS  Nuisance adjustment, zero nuisance blocks and 81 projections
+PASS  Boundary distance and the factor of four in Appendix B
+PASS  Matched ticket moments, parity, calibration and derivatives in 495 exact cases
+PASS  Adjusted scores on 64 index subsets and 729 nested pairs
+PASS  Injectivity converse, positive weights from a null vector
